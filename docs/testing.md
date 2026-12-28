@@ -8,12 +8,15 @@ Use only the synthetic fixtures in this repository. Run from the repository root
 tools/build-mac.sh --qa
 QT_QPA_PLATFORM=offscreen python -m pytest -q
 QT_QPA_PLATFORM=cocoa python -m pytest -q tests/test_window.py
+python -m tools.check_accessibility
 python -m tools.corpus
 python -m tools.clean_launch
 python tools/privacy_check.py
 ```
 
 The QA build includes a separate test launcher. Both launchers use the same editor, image module and Vision worker. `clean_launch` copies the bundle to a temporary home. It denies network access, reads of the account home and common development directories, and writes outside the temporary home. It drives both selection dialogs and checks the resulting files using Pillow. It also checks for the two synthetic folder markers in Qt dialog settings across two launches. macOS can supply shared preferences and system assets under this profile. A separate new macOS account is still a useful distribution check.
+
+The accessibility probe compiles a test-only Swift library and queries the host application's AppKit accessibility tree in Italian and English. It checks that hidden values stay out of accessible titles, labels, values and help text until requested. It includes a preview at 400% and leaves the system screen reader untouched. Test VoiceOver navigation separately.
 
 See [privacy checks](privacy-check.md) for the second protocol and its limits.
 
