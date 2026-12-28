@@ -313,14 +313,23 @@ class Window(QMainWindow):
     def notify(self, title, message):
         QMessageBox.information(self, title, message)
 
-    def ask(self, question, action):
+    def ask(self, question, action, still_valid=None):
         box = QMessageBox(QMessageBox.Icon.Question, "MaskGrove", question, parent=self)
         yes = box.addButton(action, QMessageBox.ButtonRole.AcceptRole)
         no = box.addButton(self.t("Annulla", "Cancel"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)
         box.setEscapeButton(no)
-        box.exec()
-        return box.clickedButton() is yes
+        if still_valid:
+            watch = QTimer(interval=250)
+            watch.timeout.connect(lambda: None if still_valid() else box.reject())
+            watch.start()
+        try:
+            box.exec()
+            return box.clickedButton() is yes
+        finally:
+            if still_valid:
+                watch.stop()
+            box.deleteLater()
 
     def error(self, code):
         t = self.t
@@ -357,13 +366,14 @@ class Window(QMainWindow):
         }
         self.notify("MaskGrove", messages.get(code, messages["verification"]))
 
-    def can_discard(self):
+    def can_discard(self, still_valid=None):
         return not self.session.dirty or self.ask(
             self.t(
                 "Abbandonare le modifiche non esportate?",
                 "Discard the changes that have not been exported?",
             ),
             self.t("Abbandona", "Discard"),
+            still_valid,
         )
 
     def pick(self):
@@ -410,6 +420,11 @@ class Window(QMainWindow):
             return False
         if not self.can_discard():
             return False
+        self.install_image(img)
+        return True
+
+    def install_image(self, img):
+        """Replace the document after validation and discard approval."""
         self.job += 1
         self.runner.cancel()
         self.message.hide()
@@ -426,7 +441,6 @@ class Window(QMainWindow):
         self.preview_revision = None
         self.analyze()
         self.canvas.setFocus()
-        return True
 
     def analyze(self):
         if self.image.isNull() or self.proof:

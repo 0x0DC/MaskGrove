@@ -1,0 +1,15 @@
+{
+  "description": {"message": "Apri la parte visibile della scheda in MaskGrove sul Mac per oscurare dati sensibili. Tutto avviene in locale."},
+  "actionTitle": {"message": "Apri in MaskGrove"},
+  "pending": {"message": "Apertura in MaskGrove in corso…"},
+  "opened": {"message": "Immagine aperta in MaskGrove."},
+  "cancelled": {"message": "Apertura annullata."},
+  "restricted": {"message": "Apri una normale pagina web fuori dalla modalità di navigazione in incognito. Le pagine interne e il Chrome Web Store sono esclusi."},
+  "changed": {"message": "La scheda è cambiata o sta caricando. Attendi che la pagina sia pronta e riprova."},
+  "captureFailed": {"message": "Chrome non ha acquisito la pagina. Attendi qualche secondo e riprova su una pagina web normale."},
+  "invalid": {"message": "L’immagine non è valida. Riprova a catturare la pagina."},
+  "busy": {"message": "Completa l’operazione in corso in MaskGrove e riprova."},
+  "unavailable": {"message": "Verifica che l’app si apra. Per ricollegare il profilo di prova usa Prova.command. Solo per il Chrome abituale usa Install.command. Poi riprova."},
+  "too_large": {"message": "L’immagine è troppo grande. Riduci la finestra di Chrome e riprova."},
+  "close": {"message": "Chiudi"}
+}

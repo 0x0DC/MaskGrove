@@ -6,22 +6,31 @@ if [[ $(uname -sm) != 'Darwin arm64' ]]; then
     echo "Use a native Apple Silicon Mac." >&2
     exit 1
 fi
+export MG_QA=0 MG_CHROME=0
+out=dist
 case "${1:-}" in
     --qa) export MG_QA=1 ;;
-    '') export MG_QA=0 ;;
-    *) echo "Usage: tools/build-mac.sh [--qa]" >&2; exit 2 ;;
+    --chrome) export MG_CHROME=1; out=dist/Prototipo-Chrome ;;
+    '') ;;
+    *) echo "Usage: tools/build-mac.sh [--qa|--chrome]" >&2; exit 2 ;;
 esac
 mkdir -p build
 xcrun swiftc -target arm64-apple-macos15.0 -O tools/vision.swift -o build/maskgrove-vision
+if [[ $MG_CHROME == 1 ]]; then
+    xcrun swiftc -target arm64-apple-macos15.0 -O tools/chrome_host.swift -o build/maskgrove-chrome
+fi
 QT_QPA_PLATFORM=offscreen python -m tools.icon
 iconutil -c icns build/MaskGrove.iconset -o build/MaskGrove.icns
-python -m PyInstaller --noconfirm --workpath build/pyinstaller --distpath dist tools/MaskGrove.spec
-codesign --verify --deep --strict dist/MaskGrove.app
+python -m PyInstaller --noconfirm --workpath "build/pyinstaller-$MG_CHROME" --distpath "$out" tools/MaskGrove.spec
+codesign --verify --deep --strict "$out/MaskGrove.app"
 # Check the finished package independently of the app's sample list.
-python - <<'PY'
+python - "$out" <<'PY'
+import sys
 from pathlib import Path
 
-contents = Path("dist/MaskGrove.app/Contents")
+contents = Path(sys.argv[1]) / "MaskGrove.app/Contents"
+if (contents / "Frameworks/maskgrove-chrome").is_file() != (sys.argv[1] != "dist"):
+    raise SystemExit("Unexpected or missing Chrome helper")
 samples = contents / "Resources/examples"
 expected = {
     f"{ticket}{suffix}.png"
@@ -37,4 +46,9 @@ for name in sorted(expected):
     if bundled.is_symlink() or bundled.read_bytes() != (Path("examples") / name).read_bytes():
         raise SystemExit(f"Bundled sample differs from its source: {name}")
 PY
-du -sh dist/MaskGrove.app
+if [[ $MG_CHROME == 1 ]]; then
+    mkdir -p "$out/Chrome"
+    rsync -a --delete --exclude=.DS_Store --exclude=_metadata browser/chrome/ "$out/Chrome/"
+    cp -p browser/mac/*.command browser/mac/chrome-host.sh browser/README.md "$out/"
+fi
+du -sh "$out/MaskGrove.app"

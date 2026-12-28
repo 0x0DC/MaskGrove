@@ -69,6 +69,14 @@ open dist/MaskGrove.app
 
 The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. Use a separate checkout to preserve an earlier build. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep all six PNGs in `examples/`. The default build excludes the instrumented QA entry point.
 
+### Optional Chrome prototype
+
+Run `tools/build-mac.sh --chrome` in the same environment. Open `dist/Prototipo-Chrome/Prova.command` and follow the [Chrome setup guide](browser/README.md). This separate app can receive the visible area of the active web tab. The default build contains no Chrome host or listener. Neither build registers anything with Chrome during compilation.
+
+### Checks
+
+For the full Mac suite run `tools/check-mac.sh` with Node.js 24 available. It builds both Swift helpers, checks the extension with Node's built-in test runner and runs the Python checks below. No npm installation is required.
+
 ```sh
 QT_QPA_PLATFORM=offscreen python -m pytest -q
 ruff check maskgrove tools tests experiments

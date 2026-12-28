@@ -1,0 +1,15 @@
+{
+  "description": {"message": "Open the visible part of a tab in MaskGrove on your Mac to redact sensitive information. Everything stays on your device."},
+  "actionTitle": {"message": "Open in MaskGrove"},
+  "pending": {"message": "Opening in MaskGrove…"},
+  "opened": {"message": "Image opened in MaskGrove."},
+  "cancelled": {"message": "Opening cancelled."},
+  "restricted": {"message": "Open a regular web page outside Incognito mode. Internal pages and the Chrome Web Store are excluded."},
+  "changed": {"message": "The tab changed or is still loading. Wait for the page to finish loading and try again."},
+  "captureFailed": {"message": "Chrome could not capture this page. Wait a few seconds and try again on a regular web page."},
+  "invalid": {"message": "The image is invalid. Try capturing the page again."},
+  "busy": {"message": "Complete the current operation in MaskGrove and try again."},
+  "unavailable": {"message": "Check that the app opens. Run Prova.command to reconnect the trial profile. Use Install.command only for your normal Chrome profile. Then try again."},
+  "too_large": {"message": "The image is too large. Make the Chrome window smaller and try again."},
+  "close": {"message": "Close"}
+}

@@ -137,12 +137,18 @@ def _read_source(path: Path) -> bytes:
 
 def load_image(path: Path) -> QImage:
     """Decode a bounded snapshot. Never hand a file name to a codec."""
-    data = _read_source(path)
+    return decode_image(_read_source(path))
+
+
+def decode_image(data: bytes, *, png_only: bool = False) -> QImage:
+    """Apply the same size, integrity and orientation checks to in-memory input."""
+    if len(data) > MAX_BYTES:
+        raise ImageError("too_large")
     orientation = 1
     if data.startswith(_PNG):
         data, orientation = _png_input(data)
         fmt = b"png"
-    elif data.startswith(b"\xff\xd8\xff"):
+    elif not png_only and data.startswith(b"\xff\xd8\xff"):
         if not data.endswith(b"\xff\xd9"):
             raise ImageError("invalid")
         if b"\xff\xd9\xff\xd8\xff" in data or b"MPF\0" in data:

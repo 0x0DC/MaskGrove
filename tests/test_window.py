@@ -520,3 +520,79 @@ def test_category_exclusion_cannot_consume_new_scan_results(window):
     focus = panel(w, "category_ipv4", QCheckBox)
     assert w.focusWidget() is focus and focus.isChecked()
     assert "IPv4" in panel(w, "accept2").accessibleName()
+
+
+def test_chrome_screenshot_uses_existing_review_and_discard_rules(window, tmp_path):
+    from tools.chrome_app import open_capture
+
+    w = window
+    png = (EXAMPLES / "build-vs-ip.png").read_bytes()
+    with patch.object(imaging, "_read_source", side_effect=AssertionError):
+        assert open_capture(w, png, lambda: True) == "opened"
+    w.runner.finish("ok", [EMAIL, IP, BUILD])
+    w.decide(w.session.state.group("review")[0].key, "exclude")
+    w.preview()
+    w.confirm(True)
+    session, proof, image, job = w.session, w.proof, w.image, w.job
+    assert w.may_export() and session.dirty
+
+    incoming = (EXAMPLES / "ticket-dark.png").read_bytes()
+    assert open_capture(w, incoming, lambda: True) == "cancelled"
+    w.ask = lambda *_: True
+    live = iter([True, False])
+    assert open_capture(w, incoming, lambda: next(live)) == "cancelled"
+    jpg = tmp_path / "input.jpg"
+    Image.new("RGB", (380, 240), "blue").save(jpg)
+    for data in (b"", jpg.read_bytes(), png[:-1], png[:-25] + b"\0\1" + png[-23:]):
+        assert open_capture(w, data, lambda: True) == "invalid"
+    with patch.object(imaging, "MAX_BYTES", len(png) - 1):
+        assert open_capture(w, png, lambda: True) == "too_large"
+    with patch.object(QApplication, "activeModalWidget", return_value=w):
+        assert open_capture(w, incoming, lambda: True) == "busy"
+    assert w.session is session and w.proof is proof and w.may_export()
+    assert w.image is image and w.job == job and not w.errors
+    assert open_capture(w, incoming, lambda: True) == "opened"
+    assert w.session is not session and w.proof is None and not w.may_export()
+    assert w.status == "busy" and w.image == imaging.load_image(EXAMPLES / "ticket-dark.png")
+
+
+def test_chrome_replaces_pending_scan_and_ignores_late_results(window):
+    from tools.chrome_app import open_capture
+
+    assert window.example()
+    previous = window.job
+    incoming = (EXAMPLES / "ticket-dark-en.png").read_bytes()
+    assert open_capture(window, incoming, lambda: True) == "opened"
+    window.runner.finished.emit(previous, "ok", [EMAIL, IP, BUILD])
+    assert window.status == "busy" and window.job != previous
+    assert not window.session.state.regions
+    window.runner.finish("ok", [EMAIL, IP])
+    assert window.status == "ok" and len(window.session.state.regions) == 2
+
+
+def test_chrome_dismisses_discard_prompt_when_sender_disappears(window):
+    from tools.chrome_app import open_capture
+
+    w = window
+    assert w.example()
+    w.runner.finish("ok", [EMAIL, IP])
+    w.add_center()
+    session, job = w.session, w.job
+    seen = []
+
+    def connected():
+        present = QApplication.activeModalWidget() is not None
+        seen.append(present)
+        return not present
+
+    # Restore the real prompt for this test. Fail safely if the watchdog breaks.
+    fallback = QTimer(singleShot=True, interval=2000)
+    fallback.timeout.connect(lambda: QApplication.activeModalWidget().reject())
+    fallback.start()
+    with patch.object(w, "ask", Window.ask.__get__(w)):
+        png = (EXAMPLES / "ticket-dark.png").read_bytes()
+        assert open_capture(w, png, connected) == "cancelled"
+    assert fallback.isActive() and seen == [False, True]
+    fallback.stop()
+    assert QApplication.activeModalWidget() is None
+    assert w.session is session and w.session.dirty and w.job == job
