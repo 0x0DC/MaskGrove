@@ -1,0 +1,53 @@
+# Testing the Mac package
+
+Use only the synthetic fixtures in this repository. Run from the repository root with the pinned development environment active. Use one Vision test run at a time to keep latency measurements comparable. The app and its recognizer need no remote service.
+
+## Automated checks
+
+```sh
+tools/build-mac.sh --qa
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+QT_QPA_PLATFORM=cocoa python -m pytest -q tests/test_window.py
+python -m tools.corpus
+python -m tools.clean_launch
+python tools/privacy_check.py
+```
+
+The QA build includes a separate test launcher. Both launchers use the same editor, image module and Vision worker. `clean_launch` copies the bundle to a temporary home. It denies network access, reads of the account home and common development directories, and writes outside the temporary home. It drives both selection dialogs and checks the resulting files using Pillow. It also checks for the two synthetic folder markers in Qt dialog settings across two launches. macOS can supply shared preferences and system assets under this profile. A separate new macOS account is still a useful distribution check.
+
+See [privacy checks](privacy-check.md) for the second protocol and its limits.
+
+## Demo and performance
+
+```sh
+app=dist/MaskGrove.app/Contents/MacOS/MaskGrove
+offline() {
+    /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' "$app" "$1"
+}
+offline --qa-demo
+python tools/verify_demo.py "$(ls -td build/demo-* | head -1)"
+offline --qa-speed
+cp build/acceptance.json build/speed.json
+```
+
+The demo tests the three annotated tickets, undo, redo, confirmation, cancellation, a simulated full disk, a destination created during selection, existing files and symlinks. The Pillow oracle compares every pixel to the source with independently fixed rectangles. Its rectangle expectations apply to the stated host and Vision revision. Review differences against the annotated source before changing them.
+
+The speed run measures one first 1080p scan, 100 further 1080p scans cycling through the calibration images, and all six 4K calibration cases. Time runs from opening the input through the UI update. A successful scan with readable text and no matches counts as ready. An error, timeout or unreadable image counts as a failure. Record app and largest child peak RSS separately.
+
+## Regression and independent evaluation
+
+```sh
+offline --qa-holdout
+cp build/acceptance.json build/regression.json
+python -m tools.confirmation
+offline --qa-confirm
+cp build/acceptance.json build/confirmation.json
+```
+
+The original 40 held-out cases became regression tests after guiding a correction. Formerly unseen cases follow [the confirmation procedure](confirmation.md). Generate that set once, freeze the code and only then run its evaluation. Preserve the aggregate reports on each attempt, including failures. Both commands replace `build/acceptance.json`. A status of 1 indicates a failed check and 2 a runner problem.
+
+Each automatic proposal is matched to one annotated location by category and overlap. Report full box coverage and transcription separately. The PNG check accepts automatic suggestions, excludes version reviews and adds the annotated manual rectangle. It checks all covered and preserved fields as well as output integrity. No user behavior can be inferred from this procedure.
+
+## Before sharing
+
+Build the ordinary app again with `tools/build-mac.sh`. Confirm that its archive omits all QA modules. Exercise both languages, both system appearances, keyboard focus, screen magnification, VoiceOver and offline recognition on the intended machines. Inspect the distribution dependencies, notices and signature. Keep the instrumented app local.

@@ -1,0 +1,73 @@
+# MaskGrove
+
+Review one screenshot at a time and export a flattened PNG with solid black covers. MaskGrove runs on your Mac. It suggests email addresses and IPv4 addresses using Apple Vision. You decide what to cover.
+
+**Local development build for Apple Silicon.** The app has an ad hoc signature for testing. There is no public release. The tested host runs macOS 27.3. The included libraries require macOS 15 or later. Other macOS versions, Windows and Linux remain unverified.
+
+## Try a synthetic ticket
+
+1. Open MaskGrove and select **Try a sample**. Use **EN** to switch from Italian.
+2. Select the email and IPv4 rows to locate their rectangles. The eye shows one value in the list. The original image remains visible.
+3. Choose **Rectangle** and drag across the entire customer code. Leave the product version visible. Undo and redo once to check the placement.
+4. Choose **Preview**. Check the three black covers, the visible version and the rest of the image. Choose **Edit** to make corrections.
+5. Check **I checked the preview** and choose **Export PNG**. Use a new name in a local directory. MaskGrove rereads the file before reporting success.
+
+For a second exercise, open [build-vs-ip.png](examples/build-vs-ip.png). Exclude the build number in **Needs review**. Keep the identical IP address covered.
+
+## What to check before sharing
+
+- **Review every part of the screenshot.** OCR can miss data or misread a character. A valid PNG confirms the selected pixels. It says nothing about sensitive details outside those rectangles.
+- Names, customer codes, phone numbers, hosts, credentials and faces need manual review. Check corners, title bars, tabs, URLs and tooltips. A very short numeric value might be a version.
+- When recognition fails, stops or finds nothing, retry or select **Review manually**. A preview with zero covers leaves every visible pixel exposed.
+- Files in a cloud-backed directory may be transferred by your operating system or sync client. Choose a local directory for private material. The app keeps no recent-files list or saved project. It stores the chosen interface language. System caches, swap, backups and other applications are outside its control.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| ⌘ O, ⌘ Return | Open an image, run or stop analysis |
+| R, V, N | Draw, select, add a centered cover |
+| Arrow keys, Option + arrows | Move or resize the selected cover |
+| Shift + arrows | Move in steps of ten source pixels |
+| Delete | Remove a manual area or exclude a suggestion |
+| Space + drag | Pan the image |
+| Arrows in preview or pan mode | Pan, with larger steps when Shift is held |
+| ⌘ 0, ⌘ 1, ⌘ +, ⌘ − | Fit, actual size, zoom in, zoom out |
+| ⌘ Z, ⇧ ⌘ Z | Undo, redo within the current analysis |
+| P, ⌘ S | Toggle preview, save the confirmed preview |
+| ⌘ L, Option + Up | Edit the folder path or move to the parent in the picker |
+| F1 | Show in-app help |
+
+## Build locally
+
+Use native arm64 Python 3.12 and the Apple Swift toolchain. The build downloads no OCR model. The first dependency installation needs the pinned packages or a local wheel cache.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+tools/build-mac.sh
+open dist/MaskGrove.app
+```
+
+The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep the example PNG in the checkout. The default build excludes the instrumented QA entry point.
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -q
+ruff check maskgrove tools tests experiments
+ruff format --check maskgrove tools tests experiments
+```
+
+Build first so tests can run the native Vision helper. The input limits are 64 MiB per file, 25 million pixels and 32,768 pixels per side. MaskGrove accepts a single static PNG or JPEG, applies orientation, converts tagged colors to sRGB and composites transparency onto white. The output is RGB8 at the oriented resolution. The app checks PNG structure, decodes the final bytes and compares every pixel against the intended result. It rejects existing destinations and never saves an editable project.
+
+## Engineering notes
+
+- [How the OCR engine was selected](docs/ocr.md)
+- [Synthetic screenshots and ground truth](docs/corpus.md)
+- [Independent confirmation set](docs/confirmation.md)
+- [Local privacy checks](docs/privacy-check.md)
+- [Test the packaged application](docs/testing.md)
+- [Component inventory](docs/dependencies.md)
+- [Phone recognition experiment outside the app](experiments/phones.md)
+
+Source code is available under [Apache-2.0](LICENSE). See [name and logo](BRANDING.md) for the separate visual identity.
