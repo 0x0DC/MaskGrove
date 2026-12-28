@@ -90,3 +90,31 @@ On macOS 27.3 on Apple Silicon, the ordinary build from `36e0758` passed the fol
 - **Full-screen macOS zoom** stayed active at 2.0× through Tab navigation and cancellation in both languages. Return opened the IP and version ticket. Reopening the chooser in the editor and pressing Escape returned focus to **Samples**.
 
 The VoiceOver check used captions with the system audio muted. These checks cover keyboard focus and the announced labels. Participant testing remains open.
+
+### Build 3 language switching and preview
+
+On 28 December 2026 the ordinary Mac app from [`b425e52`](https://github.com/0x0DC/MaskGrove/commit/b425e5226b4a6aa7a13528175d9fcf0056ba4f3c)
+passed the checks below on macOS 27.3, Apple Silicon. The test used a temporary
+copy with the [same executable](dependencies.md) and network access denied.
+The only input was the built-in light ticket. VoiceOver and full-screen macOS
+zoom were exercised in separate runs.
+
+- **VoiceOver.** With the Mac already muted, the caption panel showed both
+  language button names, the three sample choices in each language, the email
+  and IPv4 row numbers, the confirmation checkbox and the export button.
+  macOS reported the roles in Italian. The test did not assess pronunciation.
+- **Privacy.** The app's accessibility tree hid both values initially. Revealing
+  the email exposed only that value. Choosing the IPv4 row hid the email again.
+  Neither value appeared in the preview controls.
+- **System zoom.** The full-screen zoom flag was on and the system factor
+  measured exactly 2.0× at all 27 checkpoints, including language changes,
+  Tab navigation, opening the ticket with Return and confirming the preview.
+- **Focus and confirmation.** Escape returned focus to the sample opener,
+  IPv4 filter or export button as appropriate in both runs. Canceling the
+  sample chooser preserved a confirmed preview. Switching languages required
+  a new confirmation before export. The file picker was canceled in this test.
+
+VoiceOver, magnification, shortcuts, gestures, app language and audio returned
+to their initial settings. The only change across the seven preference domains
+checked was the system-maintained display usage history. Repeat these checks on
+the distribution candidate. The five-person usability exercise remains separate.
