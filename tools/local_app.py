@@ -158,9 +158,10 @@ def test_bundle(args):
     window.notify = lambda *_: None
     if args == ["--qa-clean"]:
         return clean_test(app, window)
-    if args in (["--qa-speed"], ["--qa-holdout"]):
-        holdout = args == ["--qa-holdout"]
-        return run(app, window, Path("build/corpus"), include_holdout=holdout, holdout_only=holdout)
+    if args in (["--qa-speed"], ["--qa-holdout"], ["--qa-confirm"]):
+        holdout = args != ["--qa-speed"]
+        folder = "build/confirmation" if args == ["--qa-confirm"] else "build/corpus"
+        return run(app, window, Path(folder), include_holdout=holdout, holdout_only=holdout)
     if args == ["--qa-demo"]:
         root = Path(tempfile.mkdtemp(prefix="demo-", dir="build"))
         for key in ["ticket-light", "ticket-dark", "build-vs-ip"]:
