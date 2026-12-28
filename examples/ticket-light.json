@@ -1,0 +1,59 @@
+{
+  "id": "ticket-light",
+  "file": "ticket-light.png",
+  "split": "example",
+  "family": "ticket",
+  "layout": "rows",
+  "width": 1280,
+  "height": 720,
+  "theme": "light",
+  "language": "it",
+  "font_pixels": 22,
+  "low_contrast": false,
+  "labels": [
+    {
+      "kind": "email",
+      "text": "marta@example.com",
+      "action": "auto",
+      "rect": [
+        310,
+        324,
+        221,
+        20
+      ]
+    },
+    {
+      "kind": "ipv4",
+      "text": "192.0.2.42",
+      "action": "auto",
+      "rect": [
+        310,
+        406,
+        101,
+        17
+      ]
+    },
+    {
+      "kind": "client",
+      "text": "CLI-042",
+      "action": "manual",
+      "rect": [
+        310,
+        486,
+        80,
+        17
+      ]
+    },
+    {
+      "kind": "version",
+      "text": "2.4.1",
+      "action": "preserve",
+      "rect": [
+        310,
+        566,
+        45,
+        16
+      ]
+    }
+  ]
+}
