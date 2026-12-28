@@ -72,3 +72,20 @@ def test_score_keeps_reading_classification_and_coverage_separate():
     partial = Hit("ipv4", "10.1.2.8", (15, 12, 55, 10), False, "ipv4")
     tally = score([label], lines, [partial, partial])["ipv4"]
     assert tally == {"expected": 1, "found": 1, "transcription": 1, "partial": 1, "extra": 1}
+
+
+def test_vertical_headers_keep_two_identical_values_independent():
+    lines = [
+        [word("Build", 135), word("IP", 300)],
+        [word("Product", 10, 39), word("10.1.2.3", 130, 39), word("10.1.2.3", 300, 39)],
+    ]
+    first, second = detect(lines, 400, 80)
+    assert first.uncertain and first.reason == "version"
+    assert not second.uncertain and second.reason == "ipv4"
+
+
+def test_unrelated_or_obsolete_heading_is_ignored():
+    result = detect([[word("Version")], [word("1.2.3.4", 10, 99)]], 180, 160)
+    assert not result[0].uncertain
+    result = detect([[word("Build")], [word("IP", 10, 28)], [word("10.1.2.3", 10, 44)]], 180, 160)
+    assert not result[0].uncertain

@@ -29,7 +29,7 @@ func parseImage(_ data: Data) throws -> CGImage {
     return image
 }
 
-func recognize(_ image: CGImage) throws -> [[Word]] {
+func observations(_ image: CGImage) throws -> [VNRecognizedTextObservation] {
     let request = VNRecognizeTextRequest()
     request.revision = VNRecognizeTextRequestRevision3
     request.recognitionLevel = .accurate
@@ -39,10 +39,51 @@ func recognize(_ image: CGImage) throws -> [[Word]] {
     request.recognitionLanguages = required
     request.usesLanguageCorrection = false
     request.minimumTextHeight = 0.003
-    try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    do {
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    } catch {
+        // Vision can temporarily fail while another process initializes the model.
+        // Retry recognition once within the same cancellable job and time limit.
+        Thread.sleep(forTimeInterval: 0.35)
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    }
+    return request.results ?? []
+}
+
+// Retry only an otherwise numeric dotted quad with one unreadable group.
+// Never manufacture a digit. Each of the other groups must still read identically.
+func reread(_ text: String, _ image: CGImage, _ rect: CGRect, _ budget: inout Int) -> String {
+    guard budget > 0, text.count <= 16, rect.width <= 512, rect.height <= 140 else { return text }
+    let parts = text.split(separator: ".", omittingEmptySubsequences: false)
+    func octet(_ s: Substring) -> Bool {
+        (1...3).contains(s.count) && s.allSatisfy({ $0.isASCII && $0.isNumber })
+    }
+    guard parts.count == 4, parts.allSatisfy({ (1...3).contains($0.count) }),
+          parts.filter(octet).count == 3,
+          parts.contains(where: { $0.contains(where: { $0.isLetter }) }) else { return text }
+    budget -= 1
+    let pad = (rect.height * 0.4).rounded()
+    guard let region = image.cropping(to: rect.insetBy(dx: -pad, dy: -pad)),
+          let color = CGColorSpace(name: CGColorSpace.sRGB),
+          let ctx = CGContext(data: nil, width: 2 * region.width, height: 2 * region.height,
+                              bitsPerComponent: 8, bytesPerRow: 0, space: color,
+                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { return text }
+    ctx.interpolationQuality = .none
+    ctx.draw(region, in: CGRect(x: 0, y: 0, width: ctx.width, height: ctx.height))
+    guard let scaled = ctx.makeImage(), let rows = try? observations(scaled), rows.count == 1,
+          let candidate = rows[0].topCandidates(1).first?.string else { return text }
+    let check = candidate.split(separator: ".", omittingEmptySubsequences: false)
+    guard check.count == 4, check.allSatisfy(octet),
+          zip(parts, check).allSatisfy({ !octet($0.0) || $0.0 == $0.1 }) else { return text }
+    return candidate
+}
+
+func recognize(_ image: CGImage) throws -> [[Word]] {
+    var budget = 4
 
     var lines: [[Word]] = []
-    for observation in request.results ?? [] {
+    for observation in try observations(image) {
         guard let text = observation.topCandidates(1).first else { continue }
         let string = text.string
         var line: [Word] = []
@@ -55,7 +96,9 @@ func recognize(_ image: CGImage) throws -> [[Word]] {
             let w = min(image.width, Int(ceil(bounds.maxX))) - x
             let h = min(image.height, image.height - Int(floor(bounds.minY))) - y
             guard w > 0, h > 0 else { throw WorkerError.geometry }
-            line.append(Word(text: String(token), rect: [x, y, w, h], confidence: text.confidence))
+            let frame = CGRect(x: x, y: y, width: w, height: h)
+            let value = reread(String(token), image, frame, &budget)
+            line.append(Word(text: value, rect: [x, y, w, h], confidence: text.confidence))
         }
         if !line.isEmpty { lines.append(line) }
     }

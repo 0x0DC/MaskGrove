@@ -78,8 +78,26 @@ def _bounds(words: list[Word], width: int, height: int) -> Box:
     return x, y, min(width, right + pad) - x, min(height, bottom + pad) - y
 
 
+def _version_above(rows: list[list[Word]], value: Word) -> bool:
+    """Consider only the nearest aligned cell, stopping at intervening content."""
+    x, y, _, h = value.rect
+    for row in reversed(rows):
+        if y - max(w.rect[1] + w.rect[3] for w in row) > 3 * h:
+            break
+        aligned = [
+            w
+            for w in row
+            if abs(w.rect[0] - x) <= 1.6 * h
+            and 0 <= y - w.rect[1] - w.rect[3] <= 2.5 * max(h, w.rect[3])
+        ]
+        if aligned:
+            return any(_VERSION.fullmatch(w.text) for w in aligned)
+    return False
+
+
 def detect(lines: list[list[Word]], width: int, height: int) -> list[Hit]:
     hits = []
+    previous = []
     for row in _rows(lines):
         context = ""
         for group in _groups(row):
@@ -90,7 +108,13 @@ def detect(lines: list[list[Word]], width: int, height: int) -> list[Hit]:
                     if kind == "ipv4" and any(int(part) > 255 for part in value.split(".")):
                         continue
                     prefix = context + token[: match.start()]
-                    uncertain = kind == "ipv4" and bool(_VERSION.search(prefix))
+                    uncertain = kind == "ipv4" and (
+                        bool(_VERSION.search(prefix))
+                        or (
+                            not re.search(r"\bip(?:v4)?[\s:=-]*$", prefix, re.IGNORECASE)
+                            and _version_above(previous, group[0])
+                        )
+                    )
                     hits.append(
                         Hit(
                             kind,
@@ -101,4 +125,5 @@ def detect(lines: list[list[Word]], width: int, height: int) -> list[Hit]:
                         )
                     )
             context = (context + token + " ")[-64:]
+        previous = [*previous[-3:], row]
     return hits
