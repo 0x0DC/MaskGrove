@@ -74,3 +74,12 @@ For build 2, check **All samples** at startup and **Samples** in the editor in b
 5. Restore the original system controls and verify their state. Record aggregate outcomes only.
 
 The Italian interface passed these checks on build 1, macOS 27.3 on Apple Silicon. The AppKit probe separately covers English and Italian accessible labels. This limited check leaves broader assistive technology and participant testing open.
+
+### Build 2 sample chooser
+
+On macOS 27.3 on Apple Silicon, the ordinary build from `36e0758` passed the following checks with the three bundled tickets.
+
+- **VoiceOver** reported the names and button roles of all three choices in order. The caption panel showed the Italian and English labels as the interface language changed. Escape returned focus to **All samples** in both languages.
+- **Full-screen macOS zoom** stayed active at 2.0× through Tab navigation and cancellation in both languages. Return opened the IP and version ticket. Reopening the chooser in the editor and pressing Escape returned focus to **Samples**.
+
+The VoiceOver check used captions with the system audio muted. These checks cover keyboard focus and the announced labels. Participant testing remains open.
