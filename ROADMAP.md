@@ -7,7 +7,7 @@ The [source preview](README.md) runs locally on Apple Silicon. There is no prebu
 - **Build 1** is the baseline for a usability exercise. Review a single PNG or JPEG, resolve email and IPv4 suggestions, add manual covers and save a verified flattened PNG.
 - **Build 2** adds three offline examples to the start screen and editor. The [IP or version exercise](https://orbitadc.it/diario/maskgrove/) shows why two identical strings may need different decisions.
 - **Build 3** adds fully English screenshots for all three examples. The [language control](README.md#choose-your-language) switches the interface without replacing an open image.
-- **Chrome prototype** is a [separate opt-in Mac build](browser/README.md). A click sends one visible web viewport to the editor. Keep the usability baseline unchanged. Before considering distribution, test setup and removal on a clean account, review permissions and signing, and check accessibility of the complete browser workflow.
+- **Build 4** is an [optional Chrome prototype](browser/README.md). A click opens the visible part of the active web tab in the Mac editor. The [Mac test](docs/testing.md#build-4-chrome-prototype) covered launch, document replacement, cancellation and PNG export. Before considering distribution, test setup and removal on a clean account, review permissions and signing, and check accessibility of the complete browser workflow.
 
 ## Before a Mac beta
 

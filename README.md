@@ -4,6 +4,8 @@ Review one screenshot at a time and export a flattened PNG with solid black cove
 
 **Source preview for Apple Silicon.** [Build MaskGrove locally](#build-locally) to try it. The build uses an ad hoc signature for testing. There is no prebuilt Mac download yet. The tested host runs macOS 27.3. The included libraries require macOS 15 or later. Other macOS versions, Windows and Linux remain unverified.
 
+**New in build 4** · The [optional Chrome prototype](#optional-chrome-prototype) opens the visible part of a web tab in the editor with one click. The default Mac build remains build 3.
+
 ## Choose your language
 
 Select **English** in the top right to switch from Italian. Select **Italiano** to switch back. MaskGrove remembers your choice. On first launch it uses the first supported language in the system preferences, with English as the fallback.
@@ -71,7 +73,11 @@ The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. Use a se
 
 ### Optional Chrome prototype
 
-Run `tools/build-mac.sh --chrome` in the same environment. Open `dist/Prototipo-Chrome/Prova.command` and follow the [Chrome setup guide](browser/README.md). This separate app can receive the visible area of the active web tab. The default build contains no Chrome host or listener. Neither build registers anything with Chrome during compilation.
+1. Run `tools/build-mac.sh --chrome` in the same environment. Open `dist/Prototipo-Chrome/Prova.command` to launch a dedicated Chrome profile with sync disabled.
+2. In that window, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select `dist/Prototipo-Chrome/Chrome`.
+3. Open an HTTP or HTTPS page with fictional data. Click **Open in MaskGrove** or press **⌘⇧Y**. Review the capture, add missing covers and confirm the preview before exporting.
+
+The prototype passes the visible area in memory without saving an original screenshot. The default build contains no Chrome host or listener. Neither build registers anything with Chrome during compilation. See [setup and removal](browser/README.md) and [what we tested](docs/testing.md#build-4-chrome-prototype).
 
 ### Checks
 

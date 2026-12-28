@@ -66,7 +66,22 @@ Build the ordinary app again with `tools/build-mac.sh`. Confirm that its archive
 
 ## Pre-push checks on the development Mac
 
-Run `tools/check-mac.sh` from the checkout with the pinned environment installed. This rebuilds the native helper before running the formatting checks and the synthetic test suite. No hosted runner is needed. A contributor can use the script from a local pre-push hook in this checkout. Git does not ship a checkout's installed hooks to other clones.
+Run `tools/check-mac.sh` from the checkout with the pinned environment and Node.js 24 installed. It rebuilds both Swift helpers, runs the extension tests with Node, checks formatting and runs the Python suite. No hosted runner is needed. A contributor can use the script from a local pre-push hook in this checkout. Git does not ship a checkout's installed hooks to other clones.
+
+## Build 4 Chrome prototype
+
+Build with `tools/build-mac.sh --chrome` and use the [separate trial profile](../browser/README.md). Keep the app, scripts and unpacked extension together. The standard build stays independent of Chrome.
+
+1. Serve only synthetic content on a loopback test page. Show the [IP or version ticket](../examples/build-vs-ip.png) at its natural size and put an extra fictional address below the viewport. The web server is a test fixture. The extension and editor communicate through the native host.
+2. With the prototype closed, click the toolbar action. Check that the editor opens, shows only the visible page and suggests the email and IP. Exclude the identical version, draw a rectangle over the customer ID and confirm the preview.
+3. Open a second ticket with **⌘⇧Y**. Cancel replacement and check that the first preview can still be exported. Repeat with a disconnected host while the prompt is open. Verify the same behavior. Then accept a replacement and check that the same editor window starts a new review.
+4. Try an internal Chrome page and a missing host registration. Check the guidance, reconnect and restart. Remove the extension and the trial connection when finished. The removal script keeps browsing data.
+
+### Results on Apple Silicon
+
+On macOS 27.3, the test used Chrome 159.0.8154.113 and Chrome for Testing 159.0.8154.112. Launch, reuse, cancellation and recovery passed. The stable Chrome export was an RGB PNG measuring 2560 × 1596 pixels. A separate Pillow check found only black pixels in the three annotated sensitive regions at twice the source scale. The identical version remained readable. A PNG with an invalid checksum was rejected.
+
+The automated checks passed with 185 Python tests and 7 Node tests. The browser trial used synthetic pages in separate profiles. Installation in another macOS account, VoiceOver and full-screen zoom across the browser workflow are still pending. The build 3 accessibility results below apply to the standalone editor.
 
 ## VoiceOver and screen zoom
 

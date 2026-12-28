@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.0 development build 4 · Optional Chrome prototype
+
+- Choose **Open in MaskGrove** or press **⌘⇧Y** to send the visible part of one web tab to the Mac editor. The app opens if needed and starts local recognition.
+- Keep the current document and confirmed preview if you cancel or the native connection drops during the replacement prompt. Accepting a new capture starts a fresh review.
+- Use a separate Chrome profile with sync disabled. The extension requests only `activeTab` and `nativeMessaging`. MaskGrove transfers the PNG in memory and returns only a status.
+- Follow the [setup and removal guide](browser/README.md) and [Mac test procedure](docs/testing.md#build-4-chrome-prototype). The default build remains build 3. The prototype is available as source for local testing.
+
 ## 0.1.0 development build 3 · Local testing
 
 - Switch between **English** and **Italiano** using the full language names. The interface follows the first supported system language until you choose one.
