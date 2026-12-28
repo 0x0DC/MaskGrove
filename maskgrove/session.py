@@ -121,6 +121,9 @@ class Session:
         rows = [r for r in self.state.regions if r.origin is None]
         incoming = {(s.kind, s.text, s.rect) for s in suggestions}
         conflicts = {(r.kind, r.text) for r in old.values() if r.identity not in incoming}
+        previous_positions = {
+            (r.kind, r.origin) for r in old.values() if r.identity not in incoming
+        }
         seen = set()
         for hit in suggestions:
             identity = (hit.kind, hit.text, hit.rect)
@@ -132,7 +135,10 @@ class Session:
                 rows.append(previous)
             else:
                 ambiguous = (
-                    hit.uncertain or previous is not None or (hit.kind, hit.text) in conflicts
+                    hit.uncertain
+                    or previous is not None
+                    or (hit.kind, hit.text) in conflicts
+                    or (hit.kind, hit.rect) in previous_positions
                 )
                 rows.append(
                     Region(

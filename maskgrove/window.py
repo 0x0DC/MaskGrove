@@ -7,6 +7,7 @@ from PySide6.QtCore import QLocale, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QFrame,
     QMainWindow,
     QMessageBox,
@@ -274,8 +275,8 @@ class Window(QMainWindow):
         self.notify(
             self.t("Comandi e privacy", "Controls and privacy"),
             self.t(
-                "R  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Alt + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
-                "R  Draw rectangle     V  Select\nN  Add a centered area\nArrows  Move     Alt + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
+                "R  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Alt + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\nFrecce in anteprima  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
+                "R  Draw rectangle     V  Select\nN  Add a centered area\nArrows  Move     Alt + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\nArrows in preview  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
             ),
         )
 
@@ -495,8 +496,9 @@ class Window(QMainWindow):
         self.canvas.setFocus()
 
     def category(self, kind, enabled):
-        if self.proof:
+        if self.proof or self.status == "busy":
             return
+        session, revision = self.session, self.session.revision
         count = sum(
             1 for r in self.session.state.regions if r.kind == kind and r.decision != "exclude"
         )
@@ -511,8 +513,13 @@ class Window(QMainWindow):
                 self.t("Escludi", "Exclude"),
             )
         ):
+            if session is not self.session or revision != session.revision:
+                return
             self.session.enable(kind, enabled)
         self.refresh()
+        control = self.panel.scroll.widget().findChild(QCheckBox, "category_" + kind)
+        if control:
+            control.setFocus()
 
     def undo(self):
         if self.proof or not self.session.can_undo:

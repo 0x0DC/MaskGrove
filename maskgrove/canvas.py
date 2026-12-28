@@ -60,10 +60,12 @@ class Canvas(QWidget):
         self.cursor_for(None)
 
     def sync(self, state, selected):
-        # OCR results can replace the list mid-gesture. Only edits of an
-        # existing region depend on the previous list and selection.
-        if not self.drag or self.drag[0] not in ("draw", "pan"):
-            self.abort()
+        # OCR can replace the list mid-gesture. Keep an edit only while the
+        # same region is still selected and unchanged, irrespective of order.
+        if self.drag and self.drag[0] not in ("draw", "pan"):
+            active = self.state.get(self.selected)
+            if active is None or state.get(selected) != active:
+                self.abort()
         self.state = state
         self.selected = selected
         self.update()
@@ -158,10 +160,14 @@ class Canvas(QWidget):
     def hit(self, point):
         active = self.state.get(self.selected)
         if active:
-            corners = self.handles(self.screen(active.rect))
+            frame = self.screen(active.rect)
+            corners = self.handles(frame)
             corner = min(corners, key=lambda k: (corners[k] - point).manhattanLength())
             if (corners[corner] - point).manhattanLength() <= 10:
                 return active, corner
+            # The active region is painted above all the other regions.
+            if frame.contains(point):
+                return active, "move"
         for region in reversed(self.state.regions):
             if self.screen(region.rect).contains(point):
                 return region, "move"
@@ -285,8 +291,9 @@ class Canvas(QWidget):
             self.cursor_for(None)
             return
         active = self.state.get(self.selected)
-        if not self.preview and active and not self.drag:
-            if key in (Key.Key_Backspace, Key.Key_Delete):
+        if not self.image.isNull() and not self.drag:
+            pan = self.preview or self.mode == "pan" or self.space
+            if not self.preview and active and key in (Key.Key_Backspace, Key.Key_Delete):
                 self.removed.emit(active.key)
                 return
             arrow = {
@@ -295,9 +302,17 @@ class Canvas(QWidget):
                 Key.Key_Up: (0, -1),
                 Key.Key_Down: (0, 1),
             }
-            if key in arrow:
+            if key in arrow and (pan or active):
                 dx, dy = arrow[key]
-                if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                fast = event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+                if pan:
+                    # Scroll the viewport in logical points at any zoom level.
+                    self.auto_fit = False
+                    self.offset -= QPointF(dx, dy) * (160 if fast else 32)
+                    self.clamp_pan()
+                    self.update()
+                    return
+                if fast:
                     dx *= 10
                     dy *= 10
                 x, y, w, h = active.rect

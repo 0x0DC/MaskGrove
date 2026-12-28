@@ -254,3 +254,21 @@ def test_text_contrast(dark):
     ]:
         high, low = sorted([luminance(c[text]), luminance(c[background])], reverse=True)
         assert (high + 0.05) / (low + 0.05) >= 4.5
+
+
+def test_category_exclusion_cannot_consume_new_scan_results(window):
+    w = window
+    w.example()
+    w.runner.finish("ok", [IP])
+    w.analyze()
+    checkbox = panel(w, "category_ipv4", QCheckBox)
+    assert not checkbox.isEnabled()
+    checkbox.click()
+    w.runner.finish("ok", [IP, BUILD])
+    assert not w.may_preview() and not w.session.state.disabled
+    QApplication.processEvents()
+    panel(w, "category_ipv4", QCheckBox).click()
+    QApplication.processEvents()
+    focus = panel(w, "category_ipv4", QCheckBox)
+    assert w.focusWidget() is focus and focus.isChecked()
+    assert "IPv4" in panel(w, "accept2").accessibleName()

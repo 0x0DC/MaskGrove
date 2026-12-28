@@ -180,6 +180,8 @@ def check_ticket(app, density):
     assert window.selected == canvas.selected == key
     session.saved = session.state
     check_pending_gestures(app, window)
+    check_overlapping_edits(app, window)
+    check_keyboard_pan(window)
     window.session.saved = window.session.state
     window.close()
 
@@ -209,6 +211,91 @@ def check_pending_gestures(app, window):
     QTest.mouseMove(canvas, end)
     QTest.mouseRelease(canvas, LEFT, pos=end)
     assert canvas.offset == old + QPointF(end - start)
+
+    # A new result changes the region list while the pointer is down. Neither
+    # the active manual region nor its geometry has changed under the gesture.
+    window.set_mode("select")
+    canvas.zoom(1)
+    key = window.selected
+    hits = [hit]
+    for resize in (False, True):
+        window.analyze()
+        original = window.session.state.get(key).rect
+        x, y, w, h = original
+        frame = canvas.screen(original)
+        start = (frame.bottomRight() if resize else frame.center()).toPoint()
+        end = start + QPoint(14, 8)
+        QTest.mousePress(canvas, LEFT, pos=start)
+        QTest.mouseMove(canvas, start + QPoint(3, 2))
+        hits.append(Hit("email", "a@example.com", (120, 55 * len(hits), 140, 20), False, "email"))
+        runner.finished.emit(runner.job, "ok", hits)
+        app.processEvents()
+        QTest.mouseMove(canvas, end)
+        QTest.mouseRelease(canvas, LEFT, pos=end)
+        expected = (x, y, w + 14, h + 8) if resize else (x + 14, y + 8, w, h)
+        assert window.session.state.get(key).rect == expected
+        window.undo()
+        assert window.session.state.get(key).rect == original
+        assert len(window.session.state.regions) == len(hits) + 1
+        window.redo()
+        assert window.session.state.get(key).rect == expected
+
+
+def check_overlapping_edits(app, window):
+    canvas = window.canvas
+    first = window.selected
+    rect = window.session.state.get(first).rect
+    window.add(rect)
+    second = window.selected
+    window.select(first, reveal=True)
+    app.processEvents()
+    start = canvas.screen(rect).center().toPoint()
+    drag(canvas, start, start + QPoint(7, 3))
+    assert window.selected == first
+    x, y, w, h = rect
+    assert window.session.state.get(first).rect == (x + 7, y + 3, w, h)
+    assert window.session.state.get(second).rect == rect
+
+    # Changing selection or replacing the original box must cancel a stale edit.
+    for change_selection in (True, False):
+        window.select(first)
+        QTest.mousePress(canvas, LEFT, pos=start)
+        QTest.mouseMove(canvas, start + QPoint(2, 1))
+        assert canvas.draft is not None
+        if change_selection:
+            window.select(second)
+        else:
+            window.modify(first, rect)
+        revision = window.session.revision
+        QTest.mouseRelease(canvas, LEFT, pos=start + QPoint(18, 12))
+        assert window.session.revision == revision
+
+
+def check_keyboard_pan(window):
+    canvas = window.canvas
+    canvas.zoom(4)
+    revision = window.session.revision
+    assert window.selected is not None
+    for mode in ("pan", "space", "preview"):
+        if mode == "preview":
+            window.preview()
+            assert canvas.preview
+        elif mode == "space":
+            window.set_mode("select")
+            QTest.keyPress(canvas, Qt.Key.Key_Space)
+        else:
+            window.set_mode("pan")
+        start = QPointF(canvas.offset)
+        QTest.keyClick(canvas, Qt.Key.Key_Right)
+        assert canvas.offset == start - QPointF(32, 0)
+        QTest.keyClick(canvas, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+        assert canvas.offset == start - QPointF(32, 160)
+        QTest.keyClick(canvas, Qt.Key.Key_Left)
+        QTest.keyClick(canvas, Qt.Key.Key_Up, Qt.KeyboardModifier.ShiftModifier)
+        assert canvas.offset == start
+        assert window.session.revision == revision
+        if mode == "space":
+            QTest.keyRelease(canvas, Qt.Key.Key_Space)
 
 
 if __name__ == "__main__":

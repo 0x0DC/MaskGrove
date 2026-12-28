@@ -144,7 +144,7 @@ class ReviewPanel(QFrame):
             horizontal.addWidget(
                 button(
                     f"delete{key}",
-                    t("Rimuovi area", "Remove area"),
+                    t("Rimuovi", "Remove") + " " + name,
                     lambda: self.remove.emit(key),
                     "trash",
                     False,
@@ -211,6 +211,8 @@ class ReviewPanel(QFrame):
                         role="outline",
                     )
                 )
+                for control in actions.findChildren(QPushButton):
+                    control.setAccessibleName(control.text() + " " + name)
                 column.addWidget(actions)
         self.rows[key] = r
         return r
@@ -266,6 +268,7 @@ class ReviewPanel(QFrame):
                 check = QCheckBox(title)
                 check.setObjectName("category_" + k)
                 check.setChecked(k not in state.disabled)
+                check.setEnabled(status != "busy")
                 check.clicked.connect(
                     lambda enabled, category=k: self.filter_changed.emit(category, enabled)
                 )

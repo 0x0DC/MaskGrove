@@ -56,3 +56,11 @@ def test_history_is_bounded_and_revision_is_monotonic():
     s.redo()
     s.remove(key)
     assert not s.can_redo and not s.dirty
+
+
+def test_new_reading_in_previously_excluded_position_must_be_reviewed():
+    s = Session()
+    s.merge([IP])
+    s.edit(s.state.regions[0].key, decision="exclude")
+    s.merge([replace(IP, text="10.1.2.4")])
+    assert len(s.state.group("review")) == 1
