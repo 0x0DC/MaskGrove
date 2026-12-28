@@ -10,10 +10,12 @@ from pathlib import Path
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QApplication, QPushButton
 
+from maskgrove.chooser import SampleChooser
 from maskgrove.window import Window
 from tests.test_window import EMAIL, IP, Pending
 
 SAMPLE, EXPORT, EMAIL_VALUE, IP_VALUE, CONFIRMATION, CATEGORY = (1, 2, 4, 8, 16, 32)
+LIGHT, DARK, VERSION = (64, 128, 256)
 
 
 def check(language, app, library):
@@ -28,7 +30,11 @@ def check(language, app, library):
             raise RuntimeError("Unexpected AppKit accessibility state")
 
     try:
-        expect(SAMPLE)
+        expect(SAMPLE | LIGHT)
+        picker = SampleChooser(window)
+        picker.show()
+        expect(LIGHT | DARK | VERSION)
+        picker.reject()
         window.example()
         window.runner.finish("ok", [EMAIL, IP])
         expect(EXPORT | CATEGORY)

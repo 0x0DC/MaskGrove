@@ -33,7 +33,9 @@ offline --qa-speed
 cp build/acceptance.json build/speed.json
 ```
 
-The demo tests the three annotated tickets, undo, redo, confirmation, cancellation, a simulated full disk, a destination created during selection, existing files and symlinks. The Pillow oracle compares every pixel to the source with independently fixed rectangles. Its rectangle expectations apply to the stated host and Vision revision. Review differences against the annotated source before changing them.
+The demo opens each PNG from the app bundle through the same function as the sample chooser. It covers undo, redo, confirmation, cancellation, a simulated full disk, a destination created during selection, existing files and symlinks. The Pillow oracle compares every pixel to the source with independently fixed rectangles. Its rectangle expectations apply to the stated host and Vision revision. Review differences against the annotated source before changing them.
+
+To check the bundle without the checkout, copy the QA app to an empty local directory, create an empty `build` directory there, and run the offline demo from that directory. Use the original checkout to run `tools/verify_demo.py` against the new output folder. Verify the app signature again after the run. The build script checks the exact names and bytes of the three packaged PNGs and their runtime location.
 
 The speed run measures one first 1080p scan, 100 further 1080p scans cycling through the calibration images, and all six 4K calibration cases. Time runs from opening the input through the UI update. A successful scan with readable text and no matches counts as ready. An error, timeout or unreadable image counts as a failure. Record app and largest child peak RSS separately.
 
@@ -62,6 +64,8 @@ Run `tools/check-mac.sh` from the checkout with the pinned environment installed
 ## VoiceOver and screen zoom
 
 Use the built-in synthetic ticket in an ordinary local build. Record the initial state of VoiceOver, system zoom, zoom shortcuts and gestures before testing. Avoid personal images, other windows and notifications. Keep the system volume unchanged.
+
+For build 2, check **All samples** at startup and **Samples** in the editor in both languages. Confirm that the three choices are announced in order. Try Tab, Return and Escape, then cancel from a confirmed preview and decline a request to discard unsaved covers. Focus should return to the opener and the preview should remain exportable. Check the IP and version exercise separately from the baseline usability exercise.
 
 1. With VoiceOver enabled, navigate to the sample button and activate it. Confirm that the email and IPv4 controls identify the category and occurrence without disclosing the value.
 2. Activate the reveal control. Check that the selected value becomes accessible, that selecting another row hides the earlier value and that the preview exposes neither value.

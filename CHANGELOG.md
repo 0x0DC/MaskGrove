@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.0 development build 2 · Local only
+
+- Choose a light ticket, a dark ticket or the identical IP and version exercise in English or Italian. The original one-click light ticket remains available.
+- Open the sample chooser from the editor with ⌘ Shift O. Cancel without losing the current document or confirmed preview.
+- Check all three PNGs in the built app and exercise the bundled copies during offline QA.
+
 ## 0.1.0 development build 1 · Local only
 
 - Open or drop a static PNG or JPEG. Review Italian and English screenshots using the system Vision framework on Apple Silicon.

@@ -1,6 +1,5 @@
 """Desktop workflow. A preview is tied to one in-memory document revision."""
 
-import sys
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, QSettings, Qt, QTimer, Signal
@@ -14,10 +13,12 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QWidget,
 )
+from shiboken6 import isValid
 
 from . import art, chooser, imaging
 from .canvas import Canvas
 from .ocr import OcrRunner
+from .samples import SAMPLE_FILES, sample_path
 from .session import Session
 from .widgets import ReviewPanel, button, label, layout, tint
 
@@ -88,6 +89,7 @@ class Window(QMainWindow):
             return btn
 
         add(tools, "open", self.pick, "open", role="outline")
+        add(tools, "samples", lambda: self.choose_sample("samples"), "sample")
         add(tools, "scan", self.analyze, "scan")
         add(tools, "undo", self.undo, "undo", False)
         add(tools, "redo", self.redo, "redo", False)
@@ -126,6 +128,9 @@ class Window(QMainWindow):
         buttons = layout(choices, True, spacing=12)
         add(buttons, "choose", self.pick, "open", role="primary").setMinimumHeight(43)
         add(buttons, "example", self.example, "sample", role="outline").setMinimumHeight(43)
+        add(
+            buttons, "all_samples", lambda: self.choose_sample("all_samples"), "", role="text"
+        ).setMinimumHeight(43)
         interior.addWidget(choices, 0, ALIGN)
         interior.addSpacing(4)
         self.private = label("", "tag")
@@ -213,6 +218,8 @@ class Window(QMainWindow):
             "open": t("Apri", "Open"),
             "choose": t("Apri immagine", "Open image"),
             "example": t("Prova un esempio", "Try a sample"),
+            "all_samples": t("Tutti gli esempi", "All samples"),
+            "samples": t("Esempi", "Samples"),
             "help": t("Guida e comandi", "Help and shortcuts"),
             "language": t("EN", "IT"),
             "undo": t("Annulla", "Undo"),
@@ -229,6 +236,8 @@ class Window(QMainWindow):
             tooltip = caption
             if name == "language":
                 tooltip = t("Switch to English", "Passa all’italiano")
+            elif name == "example":
+                tooltip = t("Prova un esempio · Ticket chiaro", "Try a sample · Light ticket")
             self.caption(name, caption, tooltip)
         self.zoom_text(self.canvas.scale)
         self.refresh()
@@ -254,6 +263,7 @@ class Window(QMainWindow):
 
         for key, callback in [
             ("Ctrl+O", self.pick),
+            ("Ctrl+Shift+O", self.choose_sample),
             ("Ctrl+Z", self.undo),
             ("Ctrl+Shift+Z", self.redo),
             ("Ctrl+S", self.save),
@@ -275,8 +285,8 @@ class Window(QMainWindow):
         self.notify(
             self.t("Comandi e privacy", "Controls and privacy"),
             self.t(
-                "R  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Alt + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\nFrecce in anteprima  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
-                "R  Draw rectangle     V  Select\nN  Add a centered area\nArrows  Move     Alt + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\nArrows in preview  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
+                "⌘ ⇧ O  Scegli un esempio\nR  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Alt + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\nFrecce in anteprima  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
+                "⌘ ⇧ O  Choose a sample\nR  Draw rectangle     V  Select\nN  Add a centered area\nArrows  Move     Alt + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\nArrows in preview  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
             ),
         )
 
@@ -341,13 +351,25 @@ class Window(QMainWindow):
         if path is not None:
             self.open_path(path)
 
-    def example(self):
-        root = (
-            Path(sys._MEIPASS)
-            if getattr(sys, "frozen", False)
-            else Path(__file__).resolve().parents[1]
-        )
-        self.open_path(root / "examples" / "ticket-light.png")
+    def example(self, name=SAMPLE_FILES[0]):
+        return self.open_path(sample_path(name))
+
+    def choose_sample(self, opener=None):
+        # A macOS accessibility press can activate a button without focusing it.
+        previous = self.controls[opener] if opener else self.focusWidget()
+        name = chooser.choose_sample(self)
+        if name is not None and self.example(name):
+            return
+        # A scan can finish and rebuild the review panel while the dialog is open.
+        if (
+            previous is not None
+            and isValid(previous)
+            and previous.isVisible()
+            and previous.isEnabled()
+        ):
+            previous.setFocus()
+        else:
+            self.controls["all_samples" if self.image.isNull() else "samples"].setFocus()
 
     def dragEnterEvent(self, event):
         urls = event.mimeData().urls()

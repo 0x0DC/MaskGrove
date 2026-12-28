@@ -16,8 +16,10 @@ private func descendants(_ object: NSObject, depth: Int = 0) -> [NSObject] {
 // Return flags only. No UI strings leave this process.
 @_cdecl("maskgrove_accessibility")
 public func inspect() -> Int32 {
-    guard let window = NSApp.windows.first(where: { $0.title == "MaskGrove" && $0.isVisible })
-        else { return -1 }
+    let titles = ["Scegli un esempio", "Choose a sample"]
+    let picker = NSApp.windows.first(where: { titles.contains($0.title) && $0.isVisible })
+    let main = NSApp.windows.first(where: { $0.title == "MaskGrove" && $0.isVisible })
+    guard let window = picker ?? main else { return -1 }
     let items = descendants(window)
     let labels = items.flatMap { item in
         ["accessibilityTitle", "accessibilityLabel", "accessibilityValue",
@@ -30,7 +32,10 @@ public func inspect() -> Int32 {
         ["marta@example.com"],
         ["10.1.2.3", "192.0.2.42"],
         ["Ho controllato l’anteprima", "I checked the preview"],
-        ["Email"]
+        ["Email"],
+        ["Ticket chiaro", "Light ticket"],
+        ["Ticket scuro", "Dark ticket"],
+        ["IP o versione?", "IP or version?"]
     ].enumerated() {
         if alternatives.contains(where: { labels.contains($0) }) {
             flags |= 1 << index

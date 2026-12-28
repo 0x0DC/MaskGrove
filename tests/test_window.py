@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAccessible, QDragEnterEvent, QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton, QWidget
 
 from maskgrove import art, chooser, imaging
 from maskgrove.detection import Hit
+from maskgrove.samples import SAMPLE_FILES, sample_path
 from maskgrove.window import Window
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -59,6 +60,141 @@ def window():
 
 def panel(w, name, typ=QPushButton):
     return w.panel.scroll.widget().findChild(typ, name)
+
+
+def run_picker(trigger, action):
+    """Run a keyboard or mouse action in the real modal dialog."""
+    seen = []
+
+    def interact():
+        dialog = QApplication.activeModalWidget()
+        if not isinstance(dialog, chooser.SampleChooser):
+            if dialog:
+                dialog.reject()
+            return
+        try:
+            action(dialog)
+            seen.append(not dialog.isVisible())
+        finally:
+            if dialog.isVisible():
+                dialog.reject()
+
+    QTimer.singleShot(0, interact)
+    trigger()
+    assert seen == [True]
+
+
+@pytest.mark.parametrize("language", ["it", "en"])
+def test_choose_samples_with_keyboard(window, language):
+    w = window
+    w.language = language
+    w.retranslate()
+    labels = (
+        ["Ticket chiaro", "Ticket scuro", "IP o versione?"]
+        if language == "it"
+        else ["Light ticket", "Dark ticket", "IP or version?"]
+    )
+    for index, name in enumerate(SAMPLE_FILES):
+        source = w.controls["all_samples" if not index else "samples"]
+        assert source.isVisible() and source.accessibleName()
+        source.setFocus()
+        observed = []
+
+        def choose(dialog, index=index, observed=observed):
+            for step in range(index + 1):
+                if step:
+                    QTest.keyClick(dialog.focusWidget(), Qt.Key.Key_Tab)
+                focused = dialog.focusWidget()
+                observed.append(
+                    QAccessible.queryAccessibleInterface(focused).text(QAccessible.Text.Name)
+                )
+            QTest.keyClick(focused, Qt.Key.Key_Return)
+
+        run_picker(source.click, choose)
+        assert observed == labels[: index + 1]
+        assert w.image == imaging.load_image(EXAMPLES / name)
+        assert w.status == "busy" and w.focusWidget() is w.canvas
+        w.runner.finish("ok", [EMAIL, IP])
+        QApplication.processEvents()
+
+
+def test_quick_sample_cancel_and_decline_discard(window):
+    w = window
+    w.controls["example"].click()
+    assert w.image == imaging.load_image(EXAMPLES / "ticket-light.png")
+    w.runner.finish("ok", [EMAIL, IP])
+    w.add_center()
+    w.preview()
+    w.confirm(True)
+    assert w.may_export() and w.session.dirty
+    session, proof, job = w.session, w.proof, w.job
+    opener = w.controls["samples"]
+    for action in [
+        lambda dialog: QTest.keyClick(dialog, Qt.Key.Key_Escape),
+        lambda dialog: dialog.findChild(QPushButton, "cancel").click(),
+        lambda dialog: dialog.findChild(QPushButton, "ticket-dark.png").click(),
+    ]:
+        w.controls["help"].setFocus()
+        run_picker(opener.click, action)
+        QApplication.processEvents()
+        assert w.focusWidget() is opener
+        assert w.session is session and w.proof is proof and w.job == job and w.may_export()
+    w.ask = lambda *_: True
+    run_picker(opener.click, lambda d: d.findChild(QPushButton, "ticket-dark.png").click())
+    assert w.session is not session and w.proof is None and not w.may_export()
+    assert w.image == imaging.load_image(EXAMPLES / "ticket-dark.png")
+
+
+def test_missing_bundled_sample_keeps_current_document(window, tmp_path, monkeypatch):
+    window.example()
+    original = window.image
+    job = window.job
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    monkeypatch.setattr("sys._MEIPASS", str(tmp_path), raising=False)
+    assert not window.example("ticket-dark.png")
+    assert window.image is original and window.job == job
+    assert window.errors and str(tmp_path) not in repr(window.errors)
+    with pytest.raises(ValueError):
+        sample_path("../other.png")
+
+
+def test_cancel_after_scan_rebuilds_review_panel(window):
+    w = window
+    w.example()
+    w.runner.finish("ok", [EMAIL])
+    w.analyze()
+    panel(w, "select1").setFocus()
+    assert w.focusWidget() is panel(w, "select1")
+
+    def finish_and_cancel(dialog):
+        w.runner.finish("ok", [EMAIL, IP])
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        dialog.reject()
+
+    run_picker(w.choose_sample, finish_and_cancel)
+    assert w.focusWidget() is w.controls["samples"]
+    assert w.status == "ok" and len(w.session.state.regions) == 2
+
+
+def test_cancel_sample_shortcut_restores_keyboard_focus(window):
+    w = window
+    w.example()
+    w.runner.finish("ok", [EMAIL])
+    QApplication.processEvents()
+    w.windowHandle().requestActivate()
+    w.canvas.setFocus()
+    if not QTest.qWaitForWindowActive(w, 500):
+        with pytest.warns(DeprecationWarning, match="QApplication.setActiveWindow"):
+            QApplication.setActiveWindow(w)
+    run_picker(
+        lambda: QTest.keyClick(
+            w.canvas,
+            Qt.Key.Key_O,
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
+        ),
+        lambda dialog: QTest.keyClick(dialog, Qt.Key.Key_Escape),
+    )
+    assert w.focusWidget() is w.canvas
 
 
 def test_review_and_confirmation_are_enforced(window, tmp_path, monkeypatch):

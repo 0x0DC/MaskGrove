@@ -6,13 +6,21 @@ Review one screenshot at a time and export a flattened PNG with solid black cove
 
 ## Try a synthetic ticket
 
-1. Open MaskGrove and select **Try a sample**. Use **EN** to switch from Italian.
+1. Select **Try a sample** to open the light ticket directly. Use **EN** to switch from Italian.
 2. Select the email and IPv4 rows to locate their rectangles. The eye shows one value in the list. The original image remains visible.
 3. Choose **Rectangle** and drag across the entire customer code. Leave the product version visible. Undo and redo once to check the placement.
 4. Choose **Preview**. Check the three black covers, the visible version and the rest of the image. Choose **Edit** to make corrections.
 5. Check **I checked the preview** and choose **Export PNG**. Use a new name in a local directory. MaskGrove rereads the file before reporting success.
 
-For a second exercise, open [build-vs-ip.png](examples/build-vs-ip.png). Exclude the build number in **Needs review**. Keep the identical IP address covered.
+In development build 2, **All samples** on the start screen or **Samples** in the editor opens a choice of three offline exercises. Use Tab and Return to choose one. Escape keeps your current work. All three PNGs ship inside the app.
+
+| Sample | What to check |
+| --- | --- |
+| [Light ticket](examples/ticket-light.png) | Cover the email, IP and customer code. Leave version 2.4.1 visible. |
+| [Dark ticket](examples/ticket-dark.png) | Repeat on a dark background. Check the edges of each cover in the exported PNG. |
+| [IP or version?](examples/build-vs-ip.png) | The same number appears twice. Exclude the build number in **Needs review** and keep the IP covered. |
+
+Build 1 opens the light ticket directly. To try the other exercises there, choose **Open** and select a PNG from the checkout. The [project page](https://orbitadc.it/progetti/maskgrove/) and [interactive example](https://orbitadc.it/diario/maskgrove/) are in Italian.
 
 ## What to check before sharing
 
@@ -25,6 +33,7 @@ For a second exercise, open [build-vs-ip.png](examples/build-vs-ip.png). Exclude
 
 | Key | Action |
 | --- | --- |
+| ⌘ Shift O | Choose an offline sample |
 | ⌘ O, ⌘ Return | Open an image, run or stop analysis |
 | R, V, N | Draw, select, add a centered cover |
 | Arrow keys, Option + arrows | Move or resize the selected cover |
@@ -52,7 +61,7 @@ tools/build-mac.sh
 open dist/MaskGrove.app
 ```
 
-The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep the example PNG in the checkout. The default build excludes the instrumented QA entry point.
+The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. Use a separate checkout to preserve an earlier build. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep all three PNGs in `examples/`. The default build excludes the instrumented QA entry point.
 
 ```sh
 QT_QPA_PLATFORM=offscreen python -m pytest -q
@@ -64,6 +73,7 @@ Build first so tests can run the native Vision helper. The input limits are 64 M
 
 ## Engineering notes
 
+- [Development roadmap](ROADMAP.md)
 - [How the OCR engine was selected](docs/ocr.md)
 - [Synthetic screenshots and ground truth](docs/corpus.md)
 - [Independent confirmation set](docs/confirmation.md)

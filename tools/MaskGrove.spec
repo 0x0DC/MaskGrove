@@ -1,15 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
 from pathlib import Path
+from runpy import run_path
 
 root = Path(SPECPATH).parent
+sample_files = run_path(str(root / "maskgrove/samples.py"))["SAMPLE_FILES"]
 entry = "tools/local_app.py" if os.environ.get("MG_QA") == "1" else "maskgrove/__main__.py"
 icon = str(root / "build/MaskGrove.icns")
 a = Analysis(
     [str(root / entry)],
     pathex=[str(root)],
     binaries=[(str(root / "build/maskgrove-vision"), ".")],
-    datas=[(str(root / "examples/ticket-light.png"), "examples")],
+    datas=[(str(root / "examples" / name), "examples") for name in sample_files],
     excludes=["PIL", "pytest", "tkinter", "tesserocr"],
 )
 # Keep only the Qt platform, Cocoa style and JPEG codec used by this editor.
@@ -42,7 +44,7 @@ app = BUNDLE(
     bundle_identifier="io.github.0x0dc.maskgrove",
     version="0.1.0",
     info_plist={
-        "CFBundleVersion": "1",
+        "CFBundleVersion": "2",
         "LSMinimumSystemVersion": "15.0",
         "CFBundleLocalizations": ["it", "en"],
         "NSQuitAlwaysKeepsWindows": False,

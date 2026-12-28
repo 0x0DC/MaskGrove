@@ -9,6 +9,7 @@ from PySide6.QtGui import QShortcut
 from PySide6.QtWidgets import QDialog, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QWidget
 
 from . import art
+from .samples import SAMPLE_FILES, SAMPLES
 from .widgets import button, label, layout, rule, tint
 
 _IMAGES = {".png", ".jpeg", ".jpg"}
@@ -26,6 +27,44 @@ QListWidget::item:selected { background:$tint; color:$accent; }
 QLineEdit:focus, QListWidget:focus { border-color:#289FC4; }
 QPushButton[role="place"] { text-align:left; }
 """)
+
+
+class SampleChooser(QDialog):
+    """Choose one bundled PNG without opening a folder or remembering a path."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        t = parent.t
+        self.choice = None
+        self.setWindowTitle(t("Scegli un esempio", "Choose a sample"))
+        self.setMinimumWidth(390)
+        self.setStyleSheet('QPushButton[role="outline"] { text-align:left; padding:12px; }')
+        outer = layout(self, padding=22, spacing=10)
+        outer.addWidget(label(t("Esempi offline", "Offline samples"), "title"))
+        outer.addWidget(label(t("Tutti i dati sono inventati.", "All data is fictional."), "muted"))
+        outer.addSpacing(6)
+        for name, (glyph, it, en) in SAMPLES.items():
+            item = button(name, t(it, en), lambda n=name: self._select(n), glyph, role="outline")
+            item.setAutoDefault(True)
+            outer.addWidget(item)
+        cancel = button("cancel", t("Annulla", "Cancel"), self.reject)
+        outer.addWidget(cancel, 0, Qt.AlignmentFlag.AlignRight)
+        tint(self, parent.dark)
+        self.findChild(QPushButton, SAMPLE_FILES[0]).setFocus()
+
+    def _select(self, name):
+        self.choice = name
+        self.accept()
+
+
+def choose_sample(parent) -> str | None:
+    dialog = SampleChooser(parent)
+    try:
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            return dialog.choice
+        return None
+    finally:
+        dialog.deleteLater()
 
 
 def choose(parent, *, save=False, start=None) -> Path | None:

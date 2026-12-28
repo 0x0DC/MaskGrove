@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QCheckBox, QLineEdit, QListWidget, QPushButton
 
 from maskgrove import chooser, ocr
 from maskgrove.__main__ import create_window, main
+from maskgrove.samples import SAMPLE_FILES, sample_path
 from tools.acceptance import run
 
 
@@ -28,7 +29,7 @@ def scan(window, source=None, mode="ok"):
         window.pick()
     elif source is None:
         window.example()
-    elif not window.open_path(source):
+    elif not window.example(source.name):
         return False
     if mode == "cancel":
         window.analyze()
@@ -164,12 +165,12 @@ def test_bundle(args):
         return run(app, window, Path(folder), include_holdout=holdout, holdout_only=holdout)
     if args == ["--qa-demo"]:
         root = Path(tempfile.mkdtemp(prefix="demo-", dir="build"))
-        for key in ["ticket-light", "ticket-dark", "build-vs-ip"]:
-            source = Path("examples") / (key + ".png")
+        for name in SAMPLE_FILES:
+            source = sample_path(name)
             original = source.read_bytes()
             if not scan(window, source):
                 return 1
-            if key == "ticket-light" and not write_faults(window, root):
+            if name == "ticket-light.png" and not write_faults(window, root):
                 return 1
             new = root / source.name
             link = root / "alias.png"
