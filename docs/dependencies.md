@@ -93,3 +93,15 @@ platform ships that engine.
 4. Record the final hashes and repeat the inventory, signature, privacy and
    acceptance checks on the actual distribution artifact. This snapshot
    leaves the release license review and distribution approval open.
+
+## Local application check after the QA snapshot
+
+The ordinary Apple Silicon build at `69e65b5` occupies 77,872,557 logical bytes.
+Its entry executable SHA-256 is
+`0a6f0c95c52295a9329f3075a32e8ab9f421fa3450ddb5db7fb733fc951d5360`.
+Its 121-entry Python archive excludes the QA launcher, acceptance and benchmark
+modules, Pillow, Tesseract, the experiments and pytest. The local bundle passed
+deep, strict signature verification. The ordinary and confirmation bundles used
+the same packaged Vision binary with SHA-256
+`15e4793136df242c78b1e53480992ce7a6bf795a4f0067081cd262d9dce176ea`.
+This check does not close the distribution review.

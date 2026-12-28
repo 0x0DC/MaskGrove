@@ -139,3 +139,25 @@ for engine in vision tesseract; do
   /usr/bin/sandbox-exec -p '(version 1) (allow default) (deny network*)' .venv/bin/python -m tools.benchmark "$engine" --verbose
 done
 ```
+
+## Post-calibration changes
+
+The hashes above identify the selection trial. The first held-out trial exposed
+three misclassified version headers, a damaged dotted address and two failed scans.
+Those 40 images then became regression cases. The revised detector considers the
+nearest heading above an aligned cell. It stops at intervening content and respects
+an explicit inline IP label. Vision can retry one failed recognition operation
+within the original job timeout.
+
+For a short dotted token with three numeric groups and one damaged group, the worker
+can reread a padded 2× crop in memory. All previously readable groups must agree.
+The rule engine still validates all four octets. This path is limited to four crops
+per image. It cannot recover every bad transcription.
+
+The fresh 40-image confirmation run used revision `902b462` and macOS 27.3. On 37
+positive images and three negative controls, all 37 emails, 37 IPv4 addresses and
+six ambiguous version fields had one correct, fully covering proposal per occurrence.
+Three IPv4 strings were transcribed inaccurately. All 40 PNGs passed the field and
+pixel checks. A local rebuild reproduced these counts. See [the procedure](testing.md).
+These are measurements on generated fixtures. They do not predict accuracy on
+previously unseen user screenshots.
