@@ -2,7 +2,7 @@
 
 Review one screenshot at a time and export a flattened PNG with solid black covers. MaskGrove runs on your Mac. It suggests email addresses and IPv4 addresses using Apple Vision. You decide what to cover.
 
-**Local development build for Apple Silicon.** The app has an ad hoc signature for testing. There is no public release. The tested host runs macOS 27.3. The included libraries require macOS 15 or later. Other macOS versions, Windows and Linux remain unverified.
+**Source preview for Apple Silicon.** [Build MaskGrove locally](#build-locally) to try it. The build uses an ad hoc signature for testing. There is no prebuilt Mac download yet. The tested host runs macOS 27.3. The included libraries require macOS 15 or later. Other macOS versions, Windows and Linux remain unverified.
 
 ## Try a synthetic ticket
 
@@ -43,6 +43,8 @@ For a second exercise, open [build-vs-ip.png](examples/build-vs-ip.png). Exclude
 Use native arm64 Python 3.12 and the Apple Swift toolchain. The build downloads no OCR model. The first dependency installation needs the pinned packages or a local wheel cache.
 
 ```sh
+git clone https://github.com/0x0DC/MaskGrove.git
+cd MaskGrove
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt

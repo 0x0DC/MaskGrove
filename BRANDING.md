@@ -20,4 +20,4 @@ The [Apache-2.0 license](LICENSE) covers the project source code. The product na
 
 Keep the name and icon together for this project's own builds. For a separately branded distribution, replace the name, logo and bundle identifier, regenerate the icon and review the notices. Obtain the project owner's permission before using the logo in a separate product or campaign.
 
-This identity applies to local builds and the private source repository. A public release, registration of the name or artwork and third-party distribution remain separate decisions.
+This identity applies to the public source repository and local builds. App distribution and registration of the name or artwork remain separate decisions.
