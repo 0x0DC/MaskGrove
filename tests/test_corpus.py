@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageChops
 
-from tools.corpus import Screen, cases, fields
+from tools.corpus import DEMOS, Screen, cases, fields
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -53,6 +53,24 @@ def test_same_value_requires_two_independent_decisions():
     assert (ip["kind"], ip["action"]) == ("ipv4", "auto")
     assert (build["kind"], build["action"]) == ("version", "review")
     assert ip["rect"][1] + ip["rect"][3] < build["rect"][1]
+
+
+@pytest.mark.parametrize("name", ["ticket-light", "ticket-dark", "build-vs-ip"])
+def test_english_sample_keeps_the_same_exercise(name):
+    base = read_fixture(EXAMPLES / f"{name}.json")
+    english = read_fixture(EXAMPLES / f"{name}-en.json")
+    assert base["language"] == ("mixed" if name == "build-vs-ip" else "it")
+    assert english["language"] == "en"
+    assert any(c.id == english["id"] and c.language == "en" for c in DEMOS)
+    assert english["theme"] == base["theme"]
+    assert english["split"] == "example"
+    assert english["labels"] == base["labels"]
+    with Image.open(EXAMPLES / base["file"]) as a, Image.open(EXAMPLES / english["file"]) as b:
+        assert ImageChops.difference(a, b).getbbox()
+        for field in base["labels"]:
+            x, y, w, h = field["rect"]
+            box = (x, y, x + w, y + h)
+            assert a.crop(box).tobytes() == b.crop(box).tobytes()
 
 
 def test_templates_and_sensitive_values_do_not_cross_splits():

@@ -2,10 +2,11 @@
 
 import os
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAccessible, QDragEnterEvent, QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton, QWidget
@@ -13,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton, QWid
 from maskgrove import art, chooser, imaging
 from maskgrove.detection import Hit
 from maskgrove.samples import SAMPLE_FILES, sample_path
-from maskgrove.window import Window
+from maskgrove.window import Window, interface_language
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 EMAIL = Hit("email", "marta@example.com", (304, 319, 230, 29), False, "email")
@@ -112,10 +113,112 @@ def test_choose_samples_with_keyboard(window, language):
 
         run_picker(source.click, choose)
         assert observed == labels[: index + 1]
-        assert w.image == imaging.load_image(EXAMPLES / name)
+        expected = name if language == "it" else name.replace(".png", "-en.png")
+        assert w.image == imaging.load_image(EXAMPLES / expected)
         assert w.status == "busy" and w.focusWidget() is w.canvas
         w.runner.finish("ok", [EMAIL, IP])
         QApplication.processEvents()
+
+
+@pytest.mark.parametrize(
+    ("preferred", "expected"),
+    [
+        (["en-GB", "it-IT"], "en"),
+        (["de-DE", "it_CH", "en-US"], "it"),
+        (["fr-FR"], "en"),
+        (["C"], "it"),
+    ],
+)
+def test_language_follows_supported_ui_preferences(tmp_path, preferred, expected):
+    settings = QSettings(str(tmp_path / "test.ini"), QSettings.Format.IniFormat)
+    settings.setValue("AppleLanguages", ["it-IT", "en-US"])
+    settings.setValue("language", "unknown")
+    with patch("maskgrove.window.QLocale") as locale:
+        locale.system.return_value.uiLanguages.return_value = preferred
+        assert interface_language(settings) == expected
+
+
+def test_language_button_persists_only_the_choice(window, tmp_path, monkeypatch):
+    def settings(*_):
+        return QSettings(str(tmp_path / "prefs.ini"), QSettings.Format.IniFormat)
+
+    monkeypatch.setattr("maskgrove.window.QSettings", settings)
+    window.settings = settings()
+    for caption, tip, language in [
+        ("English", "Passa all’inglese", "en"),
+        ("Italiano", "Switch to Italian", "it"),
+    ]:
+        button = window.controls["language"]
+        assert button.text() == button.accessibleName() == caption
+        assert button.toolTip() == button.accessibleDescription() == tip
+        button.setFocus()
+        QTest.keyClick(button, Qt.Key.Key_Space)
+        assert window.language == language and window.focusWidget() is button
+        window.settings.sync()
+        restarted = Window(Pending(), persist=True)
+        try:
+            assert restarted.language == language
+            assert restarted.hero.text() == window.hero.text()
+            assert restarted.settings.allKeys() == ["language"]
+        finally:
+            restarted.close()
+            restarted.deleteLater()
+
+
+def test_switch_translates_current_work_without_replacing_pixels_or_restart(window):
+    w = window
+    change = w.controls["language"].click
+    change()
+    assert w.controls["choose"].text() == "Open image"
+    w.controls["example"].click()
+    assert w.image == imaging.load_image(EXAMPLES / "ticket-light-en.png")
+    w.add_center()
+    session, image, job, key = w.session, w.image, w.job, w.selected
+    change()
+    assert w.controls["scan"].text() == "Interrompi"
+    assert w.image is image and w.job == w.runner.job == job
+    w.runner.finish("ok", [EMAIL, IP])
+    assert w.session is session and w.session.state.get(key).kind == "manual"
+    email = next(r for r in session.state.regions if r.kind == "email")
+    panel(w, f"reveal{email.key}").click()
+    assert w.panel.open_text
+    change()
+    assert w.panel.open_text is None and w.selected == email.key
+    assert panel(w, "analysis", QLabel).text() == "Local analysis complete"
+    w.preview()
+    proof = w.proof
+    panel(w, "confirm", QCheckBox).click()
+    assert w.may_export()
+    change()
+    assert w.proof is proof and w.image is image and w.job == job
+    assert not w.may_export() and not panel(w, "confirm", QCheckBox).isChecked()
+    assert panel(w, "confirm", QCheckBox).text() == "Ho controllato l’anteprima"
+    w.ask = lambda *_: True
+    assert w.example() and w.image == imaging.load_image(EXAMPLES / "ticket-light.png")
+
+
+def test_english_help_errors_and_category_prompt(window):
+    w = window
+    w.switch_language()
+    w.help()
+    title, help_text = w.errors.pop()
+    assert title == "Controls and privacy" and "reopen it from Samples" in help_text
+    w.error("read")
+    assert w.errors.pop() == ("MaskGrove", "Could not read the file.")
+    w.example()
+    w.runner.finish("ok", [IP])
+    prompts = []
+    w.ask = lambda *args: prompts.append(args)
+    panel(w, "category_ipv4", QCheckBox).click()
+    assert prompts.pop() == ("Exclude 1 region in this category?", "Exclude")
+    w.analyze()
+    w.runner.finish("ok", [IP, BUILD])
+    panel(w, "toggle1").click()
+    panel(w, "category_ipv4", QCheckBox).click()
+    assert prompts.pop() == (
+        "Exclude 1 region in this category?\nAt least one region still needs review.",
+        "Exclude",
+    )
 
 
 def test_quick_sample_cancel_and_decline_discard(window):

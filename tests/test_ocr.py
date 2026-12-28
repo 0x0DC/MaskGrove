@@ -154,9 +154,10 @@ def test_worker_rejects_bad_dimensions_and_short_buffers():
 
 
 @NATIVE
+@pytest.mark.parametrize("suffix", ["", "-en"])
 @pytest.mark.parametrize("name", ["ticket-light", "ticket-dark", "build-vs-ip"])
-def test_real_vision_on_oriented_demo(app, tmp_path, name):
-    sample = json.loads((EXAMPLES / f"{name}.json").read_text())
+def test_real_vision_on_oriented_demo(app, tmp_path, name, suffix):
+    sample = json.loads((EXAMPLES / f"{name}{suffix}.json").read_text())
     path = tmp_path / "synthetic@2x.png"
     exif = Image.Exif()
     exif[274] = 6

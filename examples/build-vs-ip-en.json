@@ -1,0 +1,59 @@
+{
+  "id": "build-vs-ip-en",
+  "file": "build-vs-ip-en.png",
+  "split": "example",
+  "family": "ticket",
+  "layout": "rows",
+  "width": 1280,
+  "height": 720,
+  "theme": "light",
+  "language": "en",
+  "font_pixels": 22,
+  "low_contrast": false,
+  "labels": [
+    {
+      "kind": "email",
+      "text": "marta@example.com",
+      "action": "auto",
+      "rect": [
+        310,
+        324,
+        221,
+        20
+      ]
+    },
+    {
+      "kind": "ipv4",
+      "text": "10.1.2.3",
+      "action": "auto",
+      "rect": [
+        310,
+        406,
+        77,
+        17
+      ]
+    },
+    {
+      "kind": "client",
+      "text": "CLI-042",
+      "action": "manual",
+      "rect": [
+        310,
+        486,
+        80,
+        17
+      ]
+    },
+    {
+      "kind": "version",
+      "text": "10.1.2.3",
+      "action": "review",
+      "rect": [
+        310,
+        566,
+        77,
+        17
+      ]
+    }
+  ]
+}

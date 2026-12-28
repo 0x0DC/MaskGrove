@@ -1,9 +1,13 @@
 # Synthetic screenshots
 
-The three PNGs in [examples](../examples) are fictional support screens. They can be used
-offline without generating the benchmark. In either ticket, accept the email and IP
+The three exercises in [examples](../examples) use fictional support screens. Each has
+an original PNG and an English PNG with the suffix `-en`. The two original tickets are
+Italian and the IP exercise mixes Italian and English. Each pair uses the same values
+and field coordinates. The surrounding text can change Vision's suggested rectangles.
+
+Try them offline without generating the benchmark. In either ticket, accept the email and IP
 suggestions, add a manual rectangle over the customer code, and keep the version visible.
-In [build-vs-ip.png](../examples/build-vs-ip.png) the same value appears twice. Cover the
+In [IP or version?](../examples/build-vs-ip-en.png) the same value appears twice. Cover the
 IP occurrence and leave the build occurrence visible.
 
 ## Generate the benchmark

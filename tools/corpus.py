@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,11 +33,12 @@ class Case:
     number: int = 0
 
 
-DEMOS = (
+BASE_DEMOS = (
     Case("ticket-light"),
     Case("ticket-dark", theme="dark"),
     Case("build-vs-ip", language="mixed", ambiguous=True),
 )
+DEMOS = BASE_DEMOS + tuple(replace(case, id=f"{case.id}-en", language="en") for case in BASE_DEMOS)
 
 
 def cases():

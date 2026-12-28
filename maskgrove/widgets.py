@@ -223,7 +223,7 @@ class ReviewPanel(QFrame):
             message.setText(
                 self.t(
                     "Al primo avvio, il Mac può impiegare alcuni secondi per preparare il riconoscimento. Puoi già disegnare o interrompere l’analisi.",
-                    "On first use your Mac may take a little time to prepare text recognition. You can draw or stop the analysis now.",
+                    "Your Mac may need a few seconds to set up text recognition the first time. You can draw covers or stop the analysis.",
                 )
             )
 
@@ -235,10 +235,10 @@ class ReviewPanel(QFrame):
         message = {
             "busy": t(
                 "Analisi locale in corso… Puoi già disegnare le aree.",
-                "Analyzing locally… You can already draw areas.",
+                "Analyzing on this Mac… You can draw covers now.",
             ),
             "ok": t("Analisi completata sul Mac", "Local analysis complete"),
-            "none": t("Testo letto, nessuna corrispondenza.", "Text detected, no matches."),
+            "none": t("Testo letto, nessuna corrispondenza.", "Text found, but no matches."),
             "error": t(
                 "Analisi non riuscita. Riprova o controlla a mano.",
                 "Analysis failed. Retry or review manually.",
@@ -315,7 +315,7 @@ class ReviewPanel(QFrame):
                 label(
                     t(
                         "Controlla anche le zone senza suggerimenti.",
-                        "Also check areas without suggestions.",
+                        "Check areas without suggestions too.",
                     ),
                     "muted",
                     True,
@@ -363,7 +363,7 @@ class ReviewPanel(QFrame):
             label(
                 t(
                     "Controlla anche le zone senza suggerimenti. La verifica riguarda solo le aree scelte.",
-                    "Check areas without suggestions too. Verification only covers the selected areas.",
+                    "Only the selected areas were verified. Check the rest of the image too.",
                 ),
                 "muted",
                 True,

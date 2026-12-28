@@ -13,21 +13,24 @@ from tools.verify_demo import EXAMPLES, decode
 
 
 @pytest.mark.skipif(not ocr.vision_path().is_file(), reason="Build the Vision helper first")
+@pytest.mark.parametrize("language", ["it", "en"])
 @pytest.mark.parametrize("name", ["ticket-light.png", "ticket-dark.png", "build-vs-ip.png"])
-def test_sample_export(name, tmp_path, monkeypatch):
+def test_sample_export(name, language, tmp_path, monkeypatch):
     from tools.local_app import scan
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     app = QApplication.instance() or QApplication([])
     window = Window()
+    window.language = language
+    window.retranslate()
     window.notify = lambda *_: pytest.fail("Unexpected sample error")
     window.ask = lambda *_: True
-    source = EXAMPLES / name
+    source = EXAMPLES / (name if language == "it" else name.replace(".png", "-en.png"))
     before = source.read_bytes()
-    target = tmp_path / name
+    target = tmp_path / source.name
     try:
-        assert scan(window, source)
+        assert scan(window, name)
         regions = window.session.state.group("cover")
         assert sorted(r.kind for r in regions) == ["email", "ipv4", "manual"]
         assert window.save_to(target)

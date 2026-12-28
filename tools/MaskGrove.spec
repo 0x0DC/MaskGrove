@@ -4,7 +4,7 @@ from pathlib import Path
 from runpy import run_path
 
 root = Path(SPECPATH).parent
-sample_files = run_path(str(root / "maskgrove/samples.py"))["SAMPLE_FILES"]
+sample_files = run_path(str(root / "maskgrove/samples.py"))["BUNDLED_FILES"]
 entry = "tools/local_app.py" if os.environ.get("MG_QA") == "1" else "maskgrove/__main__.py"
 icon = str(root / "build/MaskGrove.icns")
 a = Analysis(
@@ -44,7 +44,7 @@ app = BUNDLE(
     bundle_identifier="io.github.0x0dc.maskgrove",
     version="0.1.0",
     info_plist={
-        "CFBundleVersion": "2",
+        "CFBundleVersion": "3",
         "LSMinimumSystemVersion": "15.0",
         "CFBundleLocalizations": ["it", "en"],
         "NSQuitAlwaysKeepsWindows": False,

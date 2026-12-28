@@ -17,7 +17,7 @@ from maskgrove.samples import SAMPLE_FILES, sample_path
 from tools.acceptance import run
 
 
-def scan(window, source=None, mode="ok"):
+def scan(window, name=None, mode="ok"):
     wait = QEventLoop()
     timer = QTimer(singleShot=True)
     timer.timeout.connect(wait.quit)
@@ -27,9 +27,9 @@ def scan(window, source=None, mode="ok"):
     timer.start(65000)
     if mode == "clean":
         window.pick()
-    elif source is None:
+    elif name is None:
         window.example()
-    elif not window.example(source.name):
+    elif not window.example(name):
         return False
     if mode == "cancel":
         window.analyze()
@@ -48,7 +48,7 @@ def scan(window, source=None, mode="ok"):
         if sorted(r.kind for r in window.session.state.group("cover")) != ["email", "ipv4"]:
             return False
         doubts = window.session.state.group("review")
-        if source and source.stem == "build-vs-ip":
+        if name == "build-vs-ip.png":
             if len(doubts) != 1 or window.may_preview():
                 return False
             window.decide(doubts[0].key, "exclude")
@@ -165,26 +165,29 @@ def test_bundle(args):
         return run(app, window, Path(folder), include_holdout=holdout, holdout_only=holdout)
     if args == ["--qa-demo"]:
         root = Path(tempfile.mkdtemp(prefix="demo-", dir="build"))
-        for name in SAMPLE_FILES:
-            source = sample_path(name)
-            original = source.read_bytes()
-            if not scan(window, source):
-                return 1
-            if name == "ticket-light.png" and not write_faults(window, root):
-                return 1
-            new = root / source.name
-            link = root / "alias.png"
-            link.symlink_to(source.absolute())
-            if (
-                not window.save_to(new)
-                or window.save_to(new)
-                or window.save_to(source)
-                or window.save_to(link)
-                or original != source.read_bytes()
-                or new.read_bytes() != window.proof.data
-            ):
-                return 1
-            link.unlink()
+        for language in ("it", "en"):
+            window.language = language
+            window.retranslate()
+            for name in SAMPLE_FILES:
+                source = sample_path(name, language)
+                original = source.read_bytes()
+                if not scan(window, name):
+                    return 1
+                if source.name == "ticket-light.png" and not write_faults(window, root):
+                    return 1
+                new = root / source.name
+                link = root / "alias.png"
+                link.symlink_to(source.absolute())
+                if (
+                    not window.save_to(new)
+                    or window.save_to(new)
+                    or window.save_to(source)
+                    or window.save_to(link)
+                    or original != source.read_bytes()
+                    or new.read_bytes() != window.proof.data
+                ):
+                    return 1
+                link.unlink()
         return 0
     if len(args) == 2 and args[0] == "--qa-smoke" and args[1] in ("ok", "cancel", "error", "crash"):
         ok = scan(window, mode=args[1])

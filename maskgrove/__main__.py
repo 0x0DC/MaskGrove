@@ -5,7 +5,7 @@ import sys
 from PySide6.QtCore import qInstallMessageHandler
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from maskgrove.window import Window
+from maskgrove.window import Window, interface_language
 
 
 def create_window():
@@ -14,17 +14,19 @@ def create_window():
     app = QApplication(["MaskGrove"])
     app.setApplicationName("MaskGrove")
     app.setOrganizationName("MaskGrove")
-    app.setApplicationVersion("0.1.0-dev")
+    app.setApplicationVersion("0.1.0-dev3")
     app.setStyle("Fusion")
+    window = None
 
     def report(*_):
         if QApplication.instance():
-            QMessageBox.warning(
-                None, "MaskGrove", "Operazione interrotta. / Operation interrupted."
-            )
+            language = window.language if window is not None else interface_language()
+            message = "Operazione interrotta." if language == "it" else "Operation interrupted."
+            QMessageBox.warning(None, "MaskGrove", message)
 
     sys.excepthook = report
-    return app, Window(persist=True)
+    window = Window(persist=True)
+    return app, window
 
 
 def main():

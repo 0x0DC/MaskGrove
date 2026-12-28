@@ -4,21 +4,27 @@ Review one screenshot at a time and export a flattened PNG with solid black cove
 
 **Source preview for Apple Silicon.** [Build MaskGrove locally](#build-locally) to try it. The build uses an ad hoc signature for testing. There is no prebuilt Mac download yet. The tested host runs macOS 27.3. The included libraries require macOS 15 or later. Other macOS versions, Windows and Linux remain unverified.
 
+## Choose your language
+
+Select **English** in the top right to switch from Italian. Select **Italiano** to switch back. MaskGrove remembers your choice. On first launch it uses the first supported language in the system preferences, with English as the fallback.
+
+The interface changes immediately. Your open image, covers and review decisions stay in place. If you switch during preview, check the preview again before exporting. Recognition always looks for both English and Italian text, even in the same screenshot.
+
 ## Try a synthetic ticket
 
-1. Select **Try a sample** to open the light ticket directly. Use **EN** to switch from Italian.
+1. Select **Try a sample** to open the light ticket in the current language.
 2. Select the email and IPv4 rows to locate their rectangles. The eye shows one value in the list. The original image remains visible.
-3. Choose **Rectangle** and drag across the entire customer code. Leave the product version visible. Undo and redo once to check the placement.
+3. Choose **Rectangle** and drag across the entire customer ID. Leave the product version visible. Undo and redo once to check the placement.
 4. Choose **Preview**. Check the three black covers, the visible version and the rest of the image. Choose **Edit** to make corrections.
 5. Check **I checked the preview** and choose **Export PNG**. Use a new name in a local directory. MaskGrove rereads the file before reporting success.
 
-In development build 2, **All samples** on the start screen or **Samples** in the editor opens a choice of three offline exercises. Use Tab and Return to choose one. Escape keeps your current work. All three PNGs ship inside the app.
+Choose **All samples** on the start screen or **Samples** in the editor. Use Tab and Return to choose an exercise. Escape keeps your current work. Build 3 includes English versions of all three tickets offline. To see the same exercise in the other language, switch languages and reopen the sample.
 
 | Sample | What to check |
 | --- | --- |
-| [Light ticket](examples/ticket-light.png) | Cover the email, IP and customer code. Leave version 2.4.1 visible. |
-| [Dark ticket](examples/ticket-dark.png) | Repeat on a dark background. Check the edges of each cover in the exported PNG. |
-| [IP or version?](examples/build-vs-ip.png) | The same number appears twice. Exclude the build number in **Needs review** and keep the IP covered. |
+| [Light ticket](examples/ticket-light-en.png) | Cover the email, IP and customer ID. Leave version 2.4.1 visible. |
+| [Dark ticket](examples/ticket-dark-en.png) | Repeat on a dark background. Check the edges of each cover in the exported PNG. |
+| [IP or version?](examples/build-vs-ip-en.png) | The same number appears twice. Exclude the build number in **Needs review** and keep the IP covered. |
 
 Build 1 opens the light ticket directly. To try the other exercises there, choose **Open** and select a PNG from the checkout. The [project page](https://orbitadc.it/progetti/maskgrove/) and [interactive example](https://orbitadc.it/diario/maskgrove/) are in Italian.
 
@@ -61,7 +67,7 @@ tools/build-mac.sh
 open dist/MaskGrove.app
 ```
 
-The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. Use a separate checkout to preserve an earlier build. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep all three PNGs in `examples/`. The default build excludes the instrumented QA entry point.
+The build script regenerates `dist/MaskGrove` and `dist/MaskGrove.app`. Use a separate checkout to preserve an earlier build. To run directly from the checkout after building the helper, use `python -m maskgrove`. Keep all six PNGs in `examples/`. The default build excludes the instrumented QA entry point.
 
 ```sh
 QT_QPA_PLATFORM=offscreen python -m pytest -q

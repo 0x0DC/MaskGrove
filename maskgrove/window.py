@@ -25,6 +25,27 @@ from .widgets import ReviewPanel, button, label, layout, tint
 ALIGN = Qt.AlignmentFlag.AlignCenter
 
 
+def interface_language(settings=None):
+    """Prefer a saved choice, then the first supported UI language of the Mac."""
+    saved = settings.value("language") if settings is not None else None
+    if saved in ("it", "en"):
+        return saved
+    preferred = QLocale.system().uiLanguages()
+    # A Finder launch can expose only the C locale to Qt. Native QSettings
+    # also sees the ordered AppleLanguages preference without changing it.
+    if settings is not None and (not preferred or preferred == ["C"]):
+        preferred = settings.value("AppleLanguages", [])
+    if isinstance(preferred, str):
+        preferred = [preferred]
+    for tag in preferred or ():
+        if not isinstance(tag, str):
+            continue
+        language = tag.lower().replace("_", "-").split("-", 1)[0]
+        if language in ("it", "en"):
+            return language
+    return "en"
+
+
 class Window(QMainWindow):
     analyzed = Signal(str)
     exported = Signal()
@@ -32,9 +53,7 @@ class Window(QMainWindow):
     def __init__(self, runner=None, persist=False):
         super().__init__()
         self.settings = QSettings("MaskGrove", "MaskGrove") if persist else None
-        locale = QLocale.system().language()
-        default = "it" if locale in (QLocale.Language.Italian, QLocale.Language.C) else "en"
-        self.language = self.settings.value("language", default) if persist else default
+        self.language = interface_language(self.settings)
         self.setWindowTitle("MaskGrove")
         self.setMinimumSize(1010, 600)
         available = self.screen().availableGeometry()
@@ -103,7 +122,7 @@ class Window(QMainWindow):
         add(output, "export", self.save, "export", role="primary")
         header.addWidget(self.outputs)
         add(header, "help", self.help, "help", False)
-        add(header, "language", self.switch_language, "globe")
+        add(header, "language", self.switch_language, "globe", role="outline")
         outer.addWidget(top)
         self.stack = QStackedWidget()
         outer.addWidget(self.stack, 1)
@@ -196,12 +215,12 @@ class Window(QMainWindow):
 
     def retranslate(self):
         t = self.t
-        self.local.setText(t("Solo sul dispositivo", "On device only"))
+        self.local.setText(t("Solo sul dispositivo", "On this Mac only"))
         self.hero.setText(t("Prepara uno screenshot", "Prepare a screenshot"))
         self.intro.setText(
             t(
                 "Trascina qui un PNG o JPEG per trovare email e indirizzi IPv4.\nScegli cosa coprire e salva una nuova copia.",
-                "Drop a PNG or JPEG here to find emails and IPv4 addresses.\nChoose what to cover and save a new copy.",
+                "Drop a PNG or JPEG here to find email and IPv4 addresses.\nChoose what to cover and save a new copy.",
             )
         )
         self.private.setText(
@@ -211,7 +230,7 @@ class Window(QMainWindow):
         self.canvas.setAccessibleDescription(
             t(
                 "N aggiunge un’area. Frecce per spostare, Alt e frecce per ridimensionare.",
-                "Press N to add a region. Use arrows to move and Alt + arrows to resize.",
+                "Press N to add a region. Use the arrow keys to move it and Option + arrows to resize it.",
             )
         )
         prompts = {
@@ -221,7 +240,7 @@ class Window(QMainWindow):
             "all_samples": t("Tutti gli esempi", "All samples"),
             "samples": t("Esempi", "Samples"),
             "help": t("Guida e comandi", "Help and shortcuts"),
-            "language": t("EN", "IT"),
+            "language": t("English", "Italiano"),
             "undo": t("Annulla", "Undo"),
             "redo": t("Ripristina", "Redo"),
             "export": t("Esporta PNG", "Export PNG"),
@@ -234,11 +253,12 @@ class Window(QMainWindow):
         }
         for name, caption in prompts.items():
             tooltip = caption
-            if name == "language":
-                tooltip = t("Switch to English", "Passa all’italiano")
-            elif name == "example":
+            if name == "example":
                 tooltip = t("Prova un esempio · Ticket chiaro", "Try a sample · Light ticket")
             self.caption(name, caption, tooltip)
+        language = self.controls["language"]
+        language.setToolTip(t("Passa all’inglese", "Switch to Italian"))
+        language.setAccessibleDescription(language.toolTip())
         self.zoom_text(self.canvas.scale)
         self.refresh()
 
@@ -285,8 +305,8 @@ class Window(QMainWindow):
         self.notify(
             self.t("Comandi e privacy", "Controls and privacy"),
             self.t(
-                "⌘ ⇧ O  Scegli un esempio\nR  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Alt + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\nFrecce in anteprima  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
-                "⌘ ⇧ O  Choose a sample\nR  Draw rectangle     V  Select\nN  Add a centered area\nArrows  Move     Alt + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\nArrows in preview  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
+                "⌘ ⇧ O  Scegli un esempio\nR  Disegna un rettangolo     V  Seleziona\nN  Aggiungi un’area al centro\nFrecce  Sposta     Opzione + frecce  Ridimensiona\nMaiusc  Passi di 10 pixel     Canc  Elimina o escludi\nSpazio + trascinamento  Sposta vista\nFrecce in anteprima  Sposta vista\n⌘ 0  Adatta     ⌘ 1  Scala 100%     P  Anteprima\n\nPer vedere un esempio nella nuova lingua, riaprilo da Esempi.\n\nLa lista nasconde i valori, ma l’originale li mostra. L’analisi può perdere dati. Controlla tutta l’immagine. Le cartelle sincronizzate possono condividere le copie salvate.",
+                "⌘ ⇧ O  Choose a sample\nR  Draw a rectangle     V  Select\nN  Add a centered area\nArrows  Move     Option + arrows  Resize\nShift  10-pixel steps     Delete  Remove or exclude\nSpace + drag  Pan\nArrows in preview  Pan\n⌘ 0  Fit     ⌘ 1  Actual size     P  Preview\n\nTo see a sample in the new language, reopen it from Samples.\n\nValues are hidden in the list but visible in the original. Detection can miss data. Review the entire image. Synced folders may share saved copies.",
             ),
         )
 
@@ -352,7 +372,7 @@ class Window(QMainWindow):
             self.open_path(path)
 
     def example(self, name=SAMPLE_FILES[0]):
-        return self.open_path(sample_path(name))
+        return self.open_path(sample_path(name, self.language))
 
     def choose_sample(self, opener=None):
         # A macOS accessibility press can activate a button without focusing it.
@@ -521,20 +541,22 @@ class Window(QMainWindow):
         if self.proof or self.status == "busy":
             return
         session, revision = self.session, self.session.revision
-        count = sum(
-            1 for r in self.session.state.regions if r.kind == kind and r.decision != "exclude"
+        affected = [r for r in session.state.regions if r.kind == kind and r.decision != "exclude"]
+        count = len(affected)
+        question = self.t(
+            "Escludere 1 area della categoria?"
+            if count == 1
+            else f"Escludere {count} aree della categoria?",
+            "Exclude 1 region in this category?"
+            if count == 1
+            else f"Exclude {count} regions in this category?",
         )
-        if (
-            enabled
-            or not count
-            or self.ask(
-                self.t(
-                    f"Escludere {count} aree della categoria, compresi gli eventuali dubbi?",
-                    f"Exclude {count} regions in this category, including uncertain matches?",
-                ),
-                self.t("Escludi", "Exclude"),
+        if any(r.decision == "review" for r in affected):
+            question += self.t(
+                "\nAlmeno un’area è ancora da verificare.",
+                "\nAt least one region still needs review.",
             )
-        ):
+        if enabled or not count or self.ask(question, self.t("Escludi", "Exclude")):
             if session is not self.session or revision != session.revision:
                 return
             self.session.enable(kind, enabled)

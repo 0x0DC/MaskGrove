@@ -1,4 +1,4 @@
-"""Independently verify the three synthetic PNGs written by --qa-demo."""
+"""Independently verify both language sets of synthetic PNGs written by --qa-demo."""
 
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ AUTO = {
     "ticket-light": ((301, 313, 540, 354), (296, 392, 424, 440)),
     "ticket-dark": ((300, 314, 541, 351), (295, 390, 426, 439)),
     "build-vs-ip": ((301, 313, 540, 354), (294, 392, 400, 440)),
+    "ticket-light-en": ((302, 314, 539, 351), (297, 392, 424, 439)),
+    "ticket-dark-en": ((297, 313, 542, 354), (294, 392, 425, 439)),
+    "build-vs-ip-en": ((302, 314, 539, 351), (294, 392, 400, 440)),
 }
 MANUAL = (307, 482, 393, 507)
 
@@ -71,7 +74,7 @@ def verify(key: str, data: bytes):
     annotations = json.loads((EXAMPLES / f"{key}.json").read_text(encoding="utf-8"))
     labels = {item["kind"]: item for item in annotations["labels"]}
     require(set(labels) == {"email", "ipv4", "client", "version"}, "missing annotation")
-    if key == "build-vs-ip":
+    if key.removesuffix("-en") == "build-vs-ip":
         require(labels["ipv4"]["text"] == labels["version"]["text"], "ambiguous fixture changed")
 
     out = decode(data)

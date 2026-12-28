@@ -6,6 +6,7 @@ The [source preview](README.md) runs locally on Apple Silicon. There is no prebu
 
 - **Build 1** is the baseline for a usability exercise. Review a single PNG or JPEG, resolve email and IPv4 suggestions, add manual covers and save a verified flattened PNG.
 - **Build 2** adds three offline examples to the start screen and editor. The [IP or version exercise](https://orbitadc.it/diario/maskgrove/) shows why two identical strings may need different decisions.
+- **Build 3** adds fully English screenshots for all three examples. The [language control](README.md#choose-your-language) switches the interface without replacing an open image.
 
 ## Before a Mac beta
 

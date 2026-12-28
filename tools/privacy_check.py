@@ -32,9 +32,11 @@ TOKENS = (
     "192.0.2.42",
     "10.1.2.3",
     "cli-042",
-    "ticket-light.png",
-    "ticket-dark.png",
-    "build-vs-ip.png",
+    *(
+        f"{name}{suffix}.png"
+        for name in ("ticket-light", "ticket-dark", "build-vs-ip")
+        for suffix in ("", "-en")
+    ),
 )
 MARKERS = tuple(
     token.encode(encoding) for token in TOKENS for encoding in ("ascii", "utf-16-le", "utf-16-be")

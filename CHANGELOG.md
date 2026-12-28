@@ -1,8 +1,15 @@
 # Changes
 
+## 0.1.0 development build 3 · Local testing
+
+- Switch between **English** and **Italiano** using the full language names. The interface follows the first supported system language until you choose one.
+- Open any of the three offline exercises with English captions inside the screenshot. Switching languages preserves the current document. Reopen an exercise to change the sample image.
+- Localize the interruption message and show a warning when a category includes a match that still needs review.
+- Check the language of accessible controls in AppKit and verify both sets of sample exports pixel by pixel.
+
 ## 0.1.0 development build 2 · Source preview
 
-- Choose a light ticket, a dark ticket or the identical IP and version exercise in English or Italian. The original one-click light ticket remains available.
+- Choose a light ticket, a dark ticket or the identical IP and version exercise from a bilingual picker. The original one-click light ticket remains available.
 - Open the sample chooser from the editor with ⌘ Shift O. Cancel without losing the current document or confirmed preview.
 - Check all three PNGs in the built app and exercise the bundled copies during offline QA.
 - Verify the chooser with VoiceOver captions and full-screen macOS zoom at 2× in both interface languages. See the [test results](docs/testing.md#build-2-sample-chooser).

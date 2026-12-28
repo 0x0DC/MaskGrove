@@ -23,7 +23,11 @@ from pathlib import Path
 
 contents = Path("dist/MaskGrove.app/Contents")
 samples = contents / "Resources/examples"
-expected = {"ticket-light.png", "ticket-dark.png", "build-vs-ip.png"}
+expected = {
+    f"{ticket}{suffix}.png"
+    for ticket in ("ticket-light", "ticket-dark", "build-vs-ip")
+    for suffix in ("", "-en")
+}
 if samples.is_symlink() or {p.name for p in samples.iterdir()} != expected:
     raise SystemExit("Unexpected or missing files in bundled examples")
 if not (contents / "Frameworks/examples").samefile(samples):

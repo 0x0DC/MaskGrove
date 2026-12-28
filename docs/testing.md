@@ -35,7 +35,14 @@ cp build/acceptance.json build/speed.json
 
 The demo opens each PNG from the app bundle through the same function as the sample chooser. It covers undo, redo, confirmation, cancellation, a simulated full disk, a destination created during selection, existing files and symlinks. The Pillow oracle compares every pixel to the source with independently fixed rectangles. Its rectangle expectations apply to the stated host and Vision revision. Review differences against the annotated source before changing them.
 
-To check the bundle without the checkout, copy the QA app to an empty local directory, create an empty `build` directory there, and run the offline demo from that directory. Use the original checkout to run `tools/verify_demo.py` against the new output folder. Verify the app signature again after the run. The build script checks the exact names and bytes of the three packaged PNGs and their runtime location.
+To check the bundle without the checkout, copy the QA app to an empty local directory, create an empty `build` directory there, and run the offline demo from that directory. Use the original checkout to run `tools/verify_demo.py` against the new output folder. Verify the app signature again after the run. The build script checks the exact names and bytes of the six packaged PNGs and their runtime location.
+
+### Language checks for build 3
+
+1. Start with a fresh test profile. Check the initial language, then switch with **English** or **Italiano**. Reopen the app and confirm the choice persists.
+2. Select **English** and try the light ticket. Check for **Sync paused** and **Customer ID** inside the image. Repeat with the dark ticket and the IP exercise. Verify the ambiguous build is still marked for review.
+3. Switch while a scan is running and after drawing a rectangle. Check the same image and covers remain, and the next scan result uses the current interface language. A previously revealed value should be hidden again.
+4. Switch from a confirmed preview. Verify export requires confirmation again. Reopen an exercise to load the other language. Declining to discard edits should keep the existing image.
 
 The speed run measures one first 1080p scan, 100 further 1080p scans cycling through the calibration images, and all six 4K calibration cases. Time runs from opening the input through the UI update. A successful scan with readable text and no matches counts as ready. An error, timeout or unreadable image counts as a failure. Record app and largest child peak RSS separately.
 
