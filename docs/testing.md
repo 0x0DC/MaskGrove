@@ -54,3 +54,19 @@ Each automatic proposal is matched to one annotated location by category and ove
 ## Before sharing
 
 Build the ordinary app again with `tools/build-mac.sh`. Confirm that its archive omits all QA modules. Exercise both languages, both system appearances, keyboard focus, screen magnification, VoiceOver and offline recognition on the intended machines. Inspect the distribution dependencies, notices and signature. Keep the instrumented app local.
+
+## Pre-push checks on the development Mac
+
+Run `tools/check-mac.sh` from the checkout with the pinned environment installed. This rebuilds the native helper before running the formatting checks and the synthetic test suite. No hosted runner is needed. A contributor can use the script from a local pre-push hook in this checkout. Git does not ship a checkout's installed hooks to other clones.
+
+## VoiceOver and screen zoom
+
+Use the built-in synthetic ticket in an ordinary local build. Record the initial state of VoiceOver, system zoom, zoom shortcuts and gestures before testing. Avoid personal images, other windows and notifications. Keep the system volume unchanged.
+
+1. With VoiceOver enabled, navigate to the sample button and activate it. Confirm that the email and IPv4 controls identify the category and occurrence without disclosing the value.
+2. Activate the reveal control. Check that the selected value becomes accessible, that selecting another row hides the earlier value and that the preview exposes neither value.
+3. Check preview confirmation and the export button with VoiceOver. Cancel the file picker and verify that focus returns to the export button. Return to editing. Cancel an IPv4 category change and check that focus and the selected state are preserved.
+4. Repeat keyboard navigation and both cancellation checks with full-screen macOS zoom at 2×. This is separate from zooming the image inside the editor.
+5. Restore the original system controls and verify their state. Record aggregate outcomes only.
+
+The Italian interface passed these checks on build 1, macOS 27.3 on Apple Silicon. The AppKit probe separately covers English and Italian accessible labels. This limited check leaves broader assistive technology and participant testing open.
