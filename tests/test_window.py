@@ -218,7 +218,16 @@ def test_keyboard_preview_does_not_allow_edits(window, monkeypatch):
     w = window
     w.example()
     w.runner.finish("ok", [EMAIL])
+    # Global shortcuts require Cocoa to finish activating this new test window.
     QApplication.processEvents()
+    w.windowHandle().requestActivate()
+    w.canvas.setFocus()
+    if not QTest.qWaitForWindowActive(w, 500):
+        # A background test runner cannot always take system focus. Route
+        # shortcuts through the test app without sending keys to another app.
+        with pytest.warns(DeprecationWarning, match="QApplication.setActiveWindow"):
+            QApplication.setActiveWindow(w)
+    assert w.isActiveWindow()
     QTest.keyClick(w.canvas, Qt.Key.Key_N)
     key = w.selected
     assert key and w.session.state.get(key).kind == "manual"

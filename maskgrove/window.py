@@ -195,8 +195,8 @@ class Window(QMainWindow):
         self.hero.setText(t("Prepara uno screenshot", "Prepare a screenshot"))
         self.intro.setText(
             t(
-                "Trascina qui un PNG o JPEG per trovare email e indirizzi IP.\nScegli cosa coprire e salva una nuova copia.",
-                "Drop a PNG or JPEG here to find emails and IP addresses.\nChoose what to cover and save a new copy.",
+                "Trascina qui un PNG o JPEG per trovare email e indirizzi IPv4.\nScegli cosa coprire e salva una nuova copia.",
+                "Drop a PNG or JPEG here to find emails and IPv4 addresses.\nChoose what to cover and save a new copy.",
             )
         )
         self.private.setText(

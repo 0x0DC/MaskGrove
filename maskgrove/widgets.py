@@ -362,8 +362,8 @@ class ReviewPanel(QFrame):
         box.addWidget(
             label(
                 t(
-                    "Controlla l’intera immagine prima di esportare. La verifica riguarda solo le aree scelte.",
-                    "Check the entire image before saving. Verification only covers the selected areas.",
+                    "Controlla anche le zone senza suggerimenti. La verifica riguarda solo le aree scelte.",
+                    "Check areas without suggestions too. Verification only covers the selected areas.",
                 ),
                 "muted",
                 True,
